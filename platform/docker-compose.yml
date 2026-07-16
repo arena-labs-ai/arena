@@ -1,0 +1,104 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-ares}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ares}
+      POSTGRES_DB: ${POSTGRES_DB:-ares}
+    ports:
+      - '${POSTGRES_PORT:-5434}:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./keycloak/postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  adminer:
+    image: adminer:5
+    restart: unless-stopped
+    ports:
+      - '8080:8080'
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    restart: unless-stopped
+    command: ['start-dev', '--import-realm']
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: ${POSTGRES_USER:-ares}
+      KC_DB_PASSWORD: ${POSTGRES_PASSWORD:-ares}
+      KC_HOSTNAME: localhost
+      KC_HOSTNAME_PORT: ${KEYCLOAK_PORT:-8081}
+      KC_HOSTNAME_STRICT: 'false'
+      KC_HOSTNAME_STRICT_HTTPS: 'false'
+      KC_HTTP_ENABLED: 'true'
+      KC_HEALTH_ENABLED: 'true'
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+    volumes:
+      - ./keycloak/import:/opt/keycloak/data/import:ro
+      - ./keycloak/themes:/opt/keycloak/themes:ro
+    ports:
+      - '${KEYCLOAK_PORT:-8081}:8080'
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - 'CMD-SHELL'
+        - "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.0\\r\\n\\r\\n' >&3 && cat <&3 | grep -q '\"status\": \"UP\"'"
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  # One service serves both the API and the SPA. Fastify mounts the Vite-built
+  # bundle (baked into the image at /app/web-dist) at `/` and the API at /api/*.
+  api:
+    build:
+      # Repo root, so the Dockerfile can COPY the spawner capability tree + lab
+      # config into the image (the API loads them at boot). Compose resolves this
+      # relative to platform/, so `..` is the repo root.
+      context: ..
+      dockerfile: platform/api/Dockerfile
+      args:
+        # Vite bakes these into the SPA bundle; rebuild to change.
+        VITE_DEMO_MODE: ${VITE_DEMO_MODE:-false}
+        VITE_OIDC_ISSUER: ${VITE_OIDC_ISSUER:-http://localhost:8081/realms/ares}
+        VITE_OIDC_CLIENT_ID: ${VITE_OIDC_CLIENT_ID:-ares-web}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      API_PORT: 4000
+      API_LOG_LEVEL: ${API_LOG_LEVEL:-info}
+      DATABASE_URL: postgres://${POSTGRES_USER:-ares}:${POSTGRES_PASSWORD:-ares}@postgres:5432/${POSTGRES_DB:-ares}
+      # Issuer in the JWT's iss claim — what Keycloak stamps in (browser-facing).
+      OIDC_ISSUER: ${OIDC_ISSUER:-http://localhost:8081/realms/ares}
+      # JWKS fetch URL — uses the docker-internal name since localhost:8081 isn't
+      # reachable from inside the api container.
+      OIDC_JWKS_URL: ${OIDC_JWKS_URL:-http://keycloak:8080/realms/ares/protocol/openid-connect/certs}
+      WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:3000}
+    ports:
+      # External 3000 → internal 4000. Browser hits http://localhost:3000 for
+      # both SPA and API; same-origin, no CORS dance.
+      - '${WEB_PORT:-3000}:4000'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+
+volumes:
+  postgres-data:

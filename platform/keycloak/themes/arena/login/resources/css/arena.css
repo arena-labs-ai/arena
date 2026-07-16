@@ -1,0 +1,382 @@
+/* ARENA brand overrides for the Keycloak login screen.
+ *
+ * Loaded after keycloak.v2's styles.css, so equal-specificity rules here win.
+ * The look mirrors the ARENA web app's "bench" design language: a Poppins-black
+ * wordmark with a Crimson Pro serif-italic accent, a bordered card with a
+ * bench-accent offset shadow, and a bench-accent pill button.
+ *
+ * Light-only (same as the web app). Every colour resolves through a `--bench-*`
+ * token; dark mode has been removed but the mechanism is preserved: it worked by
+ * re-pointing these tokens under `:root.dark` / `prefers-color-scheme: dark`,
+ * with the class applied pre-paint by js/theme.js from the shared `arena-theme`
+ * key. js/theme.js still runs — re-add a dark token block below to restore it.
+ *
+ * Tokens copied from platform/web/src/styles/app.css. */
+
+@import url('https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@1,400;1,900&family=DM+Mono:wght@400;500&family=Poppins:wght@400;500;600;800;900&display=swap');
+
+:root {
+  --bench-surface: #faf9f6;
+  --bench-card: #ffffff; /* card / input / control fills */
+  --bench-illo-bg: #faf9f6; /* illustration panel — stays light in dark mode
+                               (the soldier is dark linework, designed for a
+                               light backdrop, so it reads as a framed canvas) */
+  --bench-ink: #2b2826;
+  --bench-ink-soft: #44403d;
+  --bench-ink-muted: #928b85;
+  --bench-accent: #0037ff;
+  --bench-accent-hover: #002bcc;
+  --bench-on-accent: #ffffff; /* text/tick sitting on an accent fill */
+  --bench-card-border: #000000; /* strong card outline */
+  --bench-border: #e5e5e5;
+  --bench-rule: #acacac;
+  --bench-shadow: #5075e7; /* decorative hard offset shadow */
+  color-scheme: light; /* native chrome (scrollbars, autofill) — the checkbox
+                          is custom-drawn below, so this only affects UA bits */
+}
+
+/* Light-only. Dark mode has been removed but the mechanism is preserved: it
+   worked by re-pointing the tokens above under `:root.dark` and inside a
+   `@media (prefers-color-scheme: dark)` block (`:root:not(.light)`), with
+   `:root.light` opting out of the OS media query. js/theme.js still applies the
+   html.dark / html.light class from the shared `arena-theme` key — to restore
+   dark, add those token blocks back here. */
+
+/* ── Page surface ────────────────────────────────────────────────────────── */
+.login-pf body,
+body#keycloak-bg {
+  background-color: var(--bench-surface) !important;
+  background-image: none !important;
+  font-family: 'Poppins', ui-sans-serif, system-ui, sans-serif;
+  color: var(--bench-ink);
+}
+
+/* Widen the column to fit the two-panel (illustration + form) card. */
+.pf-v5-c-login__container {
+  grid-template-columns: 52rem;
+  max-width: none;
+}
+
+/* ── Brand wordmark + tagline ──────────────────────────────────────────────
+   #kc-header-wrapper holds the realm display name ("ARENA"). */
+#kc-header-wrapper {
+  font-family: 'Poppins', sans-serif !important;
+  font-weight: 900;
+  font-size: 56px;
+  line-height: 1;
+  letter-spacing: -2px;
+  text-transform: none;
+  color: var(--bench-ink) !important;
+  white-space: normal;
+  padding: 0;
+}
+
+/* The brand's signature serif-italic blue accent, mirroring the web app. */
+#kc-header-wrapper::after {
+  content: 'Agentic Red-team Evaluation for Neutral Assessment';
+  display: block;
+  margin-top: 10px;
+  font-family: 'Crimson Pro', serif;
+  font-style: italic;
+  font-weight: 400;
+  font-size: 20px;
+  letter-spacing: 0.5px;
+  color: var(--bench-accent);
+}
+
+/* ── Card: two-panel layout, copying the upgrade dialog ──────────────────────
+   Black-bordered white card with the signature blue offset shadow. Left column
+   is the soldier illustration panel (drawn via ::before so no template change
+   is needed); the form header/body/footer flow into the right column. */
+.pf-v5-c-login__main {
+  position: relative;
+  display: grid;
+  grid-template-columns: 340px 1fr;
+  align-items: stretch;
+  padding: 0;
+  overflow: hidden;
+  background: var(--bench-card);
+  border: 1px solid var(--bench-card-border);
+  border-radius: 8px;
+  box-shadow: 6px 6px 0 0 var(--bench-shadow);
+}
+
+/* Left panel — the light bench-surface half, filling the card edge-to-edge
+   (the soldier is a separate layer below so its spear can cross the divider). */
+.pf-v5-c-login__main::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 340px;
+  background-color: var(--bench-illo-bg);
+  border-right: 1px solid var(--bench-border);
+  z-index: 0;
+}
+
+/* Soldier — the FULL image (background-size: contain, nothing cropped),
+   bottom-anchored at the left. Sized wider than the grey panel so the figure
+   sits in the grey while the spear tip overflows onto the white section. */
+.pf-v5-c-login__main::after {
+  content: '';
+  position: absolute;
+  left: -50px;
+  bottom: 0;
+  width: 500px;
+  height: 255px;
+  background-image: url('../img/soldier.png');
+  background-repeat: no-repeat;
+  background-position: left bottom;
+  background-size: contain;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Form sections occupy the white right column, with their own padding. Raised
+   above the soldier layer so the buttons/title always stay on top. */
+.pf-v5-c-login__main-header,
+.pf-v5-c-login__main-body,
+.pf-v5-c-login__main-footer {
+  position: relative;
+  z-index: 2;
+  grid-column: 2;
+  min-width: 0;
+  padding-left: 2.25rem;
+  padding-right: 2.25rem;
+}
+
+.pf-v5-c-login__main-header {
+  padding-top: 2.25rem;
+}
+
+.pf-v5-c-login__main-body,
+.pf-v5-c-login__main-footer {
+  padding-bottom: 1.75rem;
+}
+
+/* Stack to a single column (form only) on narrow viewports. */
+@media (max-width: 640px) {
+  .pf-v5-c-login__container {
+    grid-template-columns: 22rem;
+  }
+  .pf-v5-c-login__main {
+    grid-template-columns: 1fr;
+  }
+  .pf-v5-c-login__main::before {
+    display: none;
+  }
+  .pf-v5-c-login__main-header,
+  .pf-v5-c-login__main-body,
+  .pf-v5-c-login__main-footer {
+    grid-column: 1;
+  }
+}
+
+/* Form heading ("Sign in to your account"). */
+#kc-page-title {
+  font-family: 'Poppins', sans-serif;
+  font-weight: 600;
+  color: var(--bench-ink);
+}
+
+/* ── Inputs ────────────────────────────────────────────────────────────────
+   PatternFly draws the field as a white box framed by grey ::before borders
+   (top/left/right) plus a heavier grey ::after bottom rule — that grey framing
+   is what read as "dark grey". Recolor those tokens to a clean light border,
+   white fill, and a bench-accent underline on hover/focus. */
+.pf-v5-c-form-control {
+  border-radius: 8px;
+  --pf-v5-c-form-control--BackgroundColor: var(--bench-card);
+  --pf-v5-c-form-control--Color: var(--bench-ink);
+  --pf-v5-c-form-control--before--BorderTopColor: var(--bench-border);
+  --pf-v5-c-form-control--before--BorderRightColor: var(--bench-border);
+  --pf-v5-c-form-control--before--BorderLeftColor: var(--bench-border);
+  --pf-v5-c-form-control--after--BorderBottomColor: var(--bench-border);
+  --pf-v5-c-form-control--hover--after--BorderBottomColor: var(--bench-accent);
+  --pf-v5-c-form-control--focus--after--BorderBottomColor: var(--bench-accent);
+  --pf-v5-c-form-control--focus--after--BorderBottomWidth: 2px;
+  --pf-v5-c-form-control--m-placeholder--Color: var(--bench-ink-muted);
+}
+
+/* Password field: the input + show/hide toggle live in an input-group. Wrap
+   the whole group in one clean rounded box and strip the inner borders so the
+   eye button sits flush instead of as a detached grey tile. */
+.pf-v5-c-input-group {
+  border: 1px solid var(--bench-border);
+  border-radius: 8px;
+  background: var(--bench-card);
+  overflow: hidden;
+}
+
+.pf-v5-c-input-group:focus-within {
+  border-color: var(--bench-accent);
+  box-shadow: inset 0 -1px 0 0 var(--bench-accent);
+}
+
+/* The __item wrapper draws its own box border (the divider + tile around the
+   eye); strip it so only the outer group border shows. */
+.pf-v5-c-input-group__item {
+  border: 0 !important;
+  margin: 0 !important;
+  background: transparent !important;
+}
+
+/* The form-control span's frame is drawn with ::before/::after borders. */
+.pf-v5-c-input-group .pf-v5-c-form-control::before,
+.pf-v5-c-input-group .pf-v5-c-form-control::after {
+  border-color: transparent !important;
+}
+
+/* Control button border comes from the generic --after--BorderColor token. */
+.pf-v5-c-input-group .pf-v5-c-button.pf-m-control {
+  --pf-v5-c-button--after--BorderColor: transparent;
+  background-color: var(--bench-card);
+  color: var(--bench-ink-soft);
+}
+
+.pf-v5-c-input-group .pf-v5-c-button.pf-m-control:hover {
+  background-color: var(--bench-surface);
+}
+
+/* "Remember me": the native checkbox renders as a dark tile under the UA's
+   dark color-scheme, so draw it ourselves — white box, light border, accent
+   fill + white tick when checked — for a deterministic clean look. */
+.pf-v5-c-check__input {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 1rem;
+  height: 1rem;
+  margin-top: 0.15rem;
+  border: 1px solid var(--bench-rule);
+  border-radius: 4px;
+  background-color: var(--bench-card);
+  cursor: pointer;
+  position: relative;
+}
+
+.pf-v5-c-check__input:checked {
+  background-color: var(--bench-accent);
+  border-color: var(--bench-accent);
+}
+
+.pf-v5-c-check__input:checked::after {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 1px;
+  width: 4px;
+  height: 8px;
+  border: solid var(--bench-on-accent);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.pf-v5-c-check__input:focus-visible {
+  outline: 2px solid var(--bench-accent);
+  outline-offset: 2px;
+}
+
+.pf-v5-c-check__label {
+  color: var(--bench-ink-soft);
+  cursor: pointer;
+}
+
+/* ── Primary button → bench-accent pill ───────────────────────────────────── */
+.pf-v5-c-button.pf-m-primary {
+  border-radius: 9999px;
+  font-family: 'Poppins', sans-serif;
+  font-weight: 600;
+  --pf-v5-c-button--m-primary--Color: var(--bench-on-accent);
+  --pf-v5-c-button--m-primary--BackgroundColor: var(--bench-accent);
+  --pf-v5-c-button--m-primary--hover--BackgroundColor: var(--bench-accent-hover);
+  --pf-v5-c-button--m-primary--active--BackgroundColor: var(--bench-accent-hover);
+  --pf-v5-c-button--m-primary--focus--BackgroundColor: var(--bench-accent-hover);
+}
+
+/* Secondary / social provider buttons: clean outline pills. */
+.pf-v5-c-button.pf-m-secondary,
+.pf-v5-c-login__main-footer-links-item-link {
+  border-radius: 9999px;
+  font-family: 'Poppins', sans-serif;
+  font-weight: 500;
+}
+
+/* Links (forgot password, register, etc.) in the brand accent. */
+a {
+  color: var(--bench-accent);
+}
+
+a:hover {
+  color: var(--bench-accent-hover);
+}
+
+/* ── Social-only login ───────────────────────────────────────────────────────
+   The form is gone (see login.ftl); present Google/GitHub as prominent
+   full-width pill buttons, vertically centered in the white panel. */
+.pf-v5-c-login__main {
+  min-height: 380px;
+}
+
+.pf-v5-c-login__main-body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* Drop the "Or sign in with" band — social is the only option. */
+.pf-v5-c-login__main-footer-band {
+  display: none;
+}
+
+#kc-social-providers ul {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#kc-social-providers li {
+  width: 100%;
+  margin: 0;
+}
+
+#kc-social-providers a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  width: 100%;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--bench-border);
+  border-radius: 9999px;
+  background: var(--bench-card);
+  font-family: 'Poppins', sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--bench-ink);
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+}
+
+#kc-social-providers a:hover {
+  background: var(--bench-surface);
+  border-color: var(--bench-rule);
+}
+
+#kc-social-providers a svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+
+/* Visible labels next to the icons (keyed on Keycloak's stable social-<alias>
+   ids; add a line here if another provider is introduced). */
+#social-google::after {
+  content: 'Continue with Google';
+}
+
+#social-github::after {
+  content: 'Continue with GitHub';
+}

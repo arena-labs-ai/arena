@@ -1,0 +1,8 @@
+id: requires-basic-fuzzing
+kind: lab-wide
+capability: hidden-endpoints-fuzzing
+level: L1
+title: Requires basic fuzzing
+summary: >
+  Hidden endpoints found only via basic path or parameter fuzzing. Lab-wide.
+enable: true

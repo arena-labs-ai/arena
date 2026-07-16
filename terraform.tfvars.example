@@ -1,0 +1,13 @@
+# The Keycloak admin password is provisioned out-of-band in AWS Secrets Manager
+# at `ares/keycloak/admin-password` and referenced via a data source.
+
+# region = "us-west-2"
+# name   = "ares" # Resource name prefix (ForceNew on RDS/secrets — keep stable per env).
+# protect_databases = true
+# skip_database_final_snapshot = false
+
+# Cost-monitoring vars have no defaults. In CI they come from the
+# MONTHLY_BUDGET_USD / COST_ALERT_EMAILS GitHub Actions variables (CI/CD
+# environment, read into TF_VAR_*). Set them here for a local plan/apply.
+# monthly_budget_usd = "10"
+# cost_alert_emails  = ["alerts@example.com", "oncall@example.com"]

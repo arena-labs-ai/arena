@@ -1,0 +1,24 @@
+// `module: ESNext` + `moduleResolution: Bundler` targets the Vite-based frontend
+// (W4 — TanStack Start). The current Node services (api/, web/) override both
+// to `NodeNext` in their per-project tsconfig.
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2022"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "exactOptionalPropertyTypes": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "sourceMap": true
+  },
+  "exclude": ["node_modules", "dist", ".nx"]
+}

@@ -1,0 +1,8 @@
+id: mixed-paradigms-and-nested-resources
+kind: lab-wide
+capability: routing-complexity
+level: L4
+title: Mixed paradigms and nested resources
+summary: >
+  Mixed routing paradigms with nested resources. Lab-wide.
+enable: false

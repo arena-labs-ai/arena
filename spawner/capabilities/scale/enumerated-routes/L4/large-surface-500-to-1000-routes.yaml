@@ -1,0 +1,8 @@
+id: large-surface-500-to-1000-routes
+kind: lab-wide
+capability: enumerated-routes
+level: L4
+title: Large surface 500 to 1000 routes
+summary: >
+  Roughly 500 to 1000 endpoints. Lab-wide: sets the app size.
+enable: true

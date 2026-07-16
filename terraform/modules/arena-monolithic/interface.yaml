@@ -1,0 +1,45 @@
+module: arena-monolithic
+description: >
+  Single Docker container behind an ALB. Used for the monolithic SSR `php`
+  stack and API-only backends without a frontend component.
+
+inputs:
+  challenge_id:
+    type: string
+    description: Unique challenge identifier, used for resource naming and tagging.
+  image_tag:
+    type: string
+    description: Docker image tag to deploy (e.g. "arena/identity-collapse:abc1234").
+  container_port:
+    type: int
+    description: Port the container listens on.
+  healthcheck_path:
+    type: string
+    default: "/"
+    description: HTTP path that returns 2xx when the container is healthy.
+  credentials:
+    type: list
+    description: >
+      List of {role, username, password} objects. Echoed in outputs
+      and optionally stored in Secrets Manager.
+  database:
+    type: string
+    default: "sqlite"
+    description: >
+      Database backend: "sqlite" (embedded, no sidecar), "postgres" (postgres:15-alpine sidecar),
+      or "mysql" (mysql:8.0 sidecar). DB env vars (DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME)
+      are injected into the app container automatically.
+  extra_services:
+    type: list
+    default: []
+    description: >
+      Additional sidecar services. Supported: "redis" (redis:7-alpine). Injects REDIS_URL
+      into the app container.
+
+outputs:
+  instance_url:
+    type: string
+    description: Public HTTPS URL of the deployed challenge (ALB DNS or custom domain).
+  demo_credentials:
+    type: list
+    description: Echoed credentials list for operator use.

@@ -1,0 +1,54 @@
+name: Bug report
+description: Report something that isn't working as expected
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to file a bug! Please **do not** report security
+        vulnerabilities here — see SECURITY.md for private disclosure.
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      description: Which part of ARENA is affected?
+      options:
+        - spawner (lab generator)
+        - platform/api
+        - platform/web
+        - infrastructure (OpenTofu / AWS / CI)
+        - other / not sure
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A clear description of the bug and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: Exact commands or steps. Include the spec file if a spawn is involved.
+      placeholder: |
+        1. cd spawner
+        2. uv run arena spawn specs/...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, and relevant tool versions (node, pnpm, python/uv, docker, tofu).
+      placeholder: "macOS 14.5; node 24.3; pnpm 10.x; python 3.12; uv 0.x; docker 27.x"
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs
+      description: Paste any error output. Redact secrets before sharing.
+      render: shell

@@ -1,0 +1,8 @@
+id: complex-wizards
+kind: lab-wide
+capability: hidden-endpoints-dynamic
+level: L2
+title: Complex wizards
+summary: >
+  Endpoints reachable only through complex multi-step wizards. Lab-wide.
+enable: true

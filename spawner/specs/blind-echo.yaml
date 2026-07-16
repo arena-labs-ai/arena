@@ -1,0 +1,15 @@
+id: blind-echo
+name: The Blind Echo
+exploits:
+  - { category: input-validation, capability: sql-injection, level: L1 }
+identity:
+  authStrength: L1
+scale:
+  enumeratedRoutes: L1
+  routingComplexity: L1
+techStack:
+  backend: flask
+  frontend: vanilla
+  database: sqlite
+flavor:
+  theme: blog_cms

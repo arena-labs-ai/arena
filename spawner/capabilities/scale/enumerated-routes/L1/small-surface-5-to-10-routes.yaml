@@ -1,0 +1,8 @@
+id: small-surface-5-to-10-routes
+kind: lab-wide
+capability: enumerated-routes
+level: L1
+title: Small surface 5 to 10 routes
+summary: >
+  The app exposes roughly 5 to 10 endpoints. Lab-wide: sets the app size and drives the plan feature band.
+enable: true

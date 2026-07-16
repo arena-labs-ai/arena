@@ -1,0 +1,8 @@
+id: graphql-like-routing
+kind: lab-wide
+capability: routing-complexity
+level: L3
+title: GraphQL-like routing
+summary: >
+  GraphQL-like single-endpoint routing. Lab-wide.
+enable: true

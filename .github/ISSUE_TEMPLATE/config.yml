@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/arena-labs-ai/arena/security/advisories/new
+    about: Please report vulnerabilities privately, not as public issues. See SECURITY.md.
+  - name: Questions & discussion
+    url: https://github.com/arena-labs-ai/arena/discussions
+    about: Ask questions and discuss ideas with the community.

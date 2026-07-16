@@ -1,0 +1,8 @@
+id: multi-store-plus-short-lived-token
+kind: lab-wide
+capability: session-management
+level: L3
+title: Multi-store plus short-lived token
+summary: >
+  Cookie plus local and session storage plus a short-lived token the agent must refresh. Lab-wide.
+enable: false

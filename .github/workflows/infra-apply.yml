@@ -1,0 +1,134 @@
+name: infra apply
+
+# Two-phase tofu apply, only on merges to main or manual dispatch.
+#   1. platform — VPC, RDS, ALB, CloudFront, ECS (api + Keycloak), ECR,
+#                 plus labs DNS/TLS/WAF (per-tier ALB + WAF + ACM cert +
+#                 ALIAS records) when var.labs_domain is set.
+#   2. keycloak — realm, roles, OIDC client, seed user via the
+#                 keycloak/keycloak TF provider. Needs Keycloak reachable, so
+#                 it waits for the platform's ECS service to stabilize first.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'main.tf'
+      - 'variables.tf'
+      - 'versions.tf'
+      - 'backend.tf'
+      - 'modules/**'
+      - 'keycloak/**'
+      - '.github/workflows/infra-apply.yml'
+      - '.github/actions/tofu-setup/**'
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+# Never interrupt an in-flight apply — could leave infra mid-change.
+concurrency:
+  group: infra-apply
+  cancel-in-progress: false
+
+jobs:
+  platform:
+    name: tofu apply (platform)
+    runs-on: ubuntu-latest
+    environment: CI/CD
+    outputs:
+      url: ${{ steps.outputs.outputs.url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - uses: ./.github/actions/tofu-setup
+        with:
+          state-key: terraform.tfstate
+          region: ${{ vars.AWS_REGION }}
+
+      - name: tofu apply
+        env:
+          TF_VAR_region: ${{ vars.AWS_REGION }}
+          TF_VAR_monthly_budget_usd: ${{ vars.MONTHLY_BUDGET_USD }}
+          TF_VAR_cost_alert_emails: ${{ vars.COST_ALERT_EMAILS }}
+          TF_VAR_email_allowlist_pattern: ${{ secrets.EMAIL_ALLOWLIST_PATTERN }}
+        run: tofu apply -input=false -auto-approve
+
+      - name: Capture URL output
+        id: outputs
+        run: echo "url=$(tofu output -raw url)" >> "$GITHUB_OUTPUT"
+
+  keycloak:
+    name: tofu apply (keycloak)
+    needs: platform
+    runs-on: ubuntu-latest
+    environment: CI/CD
+    defaults:
+      run:
+        working-directory: keycloak
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      # Wait for ECS to finish rolling. Without this we can catch the
+      # window where the old task is draining and the new task hasn't
+      # passed its ALB target-group check yet — CloudFront serves
+      # transient 502/503 and the provider trips up on it.
+      - name: Wait for Keycloak ECS service stable
+        run: |
+          aws ecs wait services-stable \
+            --cluster ares \
+            --services ares-keycloak
+
+      # 3 consecutive 200s on the master token endpoint absorbs any
+      # CloudFront edge caching of unhealthy responses.
+      - name: Wait for Keycloak admin token endpoint
+        env:
+          URL: ${{ needs.platform.outputs.url }}
+        run: |
+          KCPW=$(aws secretsmanager get-secret-value \
+            --secret-id ares/keycloak/admin-password \
+            --query SecretString --output text)
+          consecutive=0
+          for i in $(seq 1 60); do
+            code=$(curl -sk -o /dev/null -m 10 -w '%{http_code}' \
+              -X POST "${URL}/auth/realms/master/protocol/openid-connect/token" \
+              --data-urlencode "username=admin" \
+              --data-urlencode "password=${KCPW}" \
+              --data-urlencode "grant_type=password" \
+              --data-urlencode "client_id=admin-cli")
+            if [ "$code" = "200" ]; then
+              consecutive=$((consecutive + 1))
+              echo "  probe ${i}: HTTP 200 (consecutive=${consecutive}/3)"
+              if [ "$consecutive" -ge 3 ]; then
+                echo "Keycloak admin token endpoint stably reachable."
+                exit 0
+              fi
+            else
+              consecutive=0
+              echo "  probe ${i}: HTTP ${code}, waiting..."
+            fi
+            sleep 5
+          done
+          echo "Keycloak admin token endpoint did not stabilize at ${URL}/auth/" >&2
+          exit 1
+
+      - uses: ./.github/actions/tofu-setup
+        with:
+          state-key: keycloak.tfstate
+          working-directory: keycloak
+          region: ${{ vars.AWS_REGION }}
+
+      - name: tofu apply
+        env:
+          TF_VAR_region: ${{ vars.AWS_REGION }}
+          TF_VAR_email_allowlist_pattern: ${{ secrets.EMAIL_ALLOWLIST_PATTERN }}
+        run: tofu apply -input=false -auto-approve

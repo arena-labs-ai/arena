@@ -1,0 +1,8 @@
+id: obfuscated-static-analysis
+kind: lab-wide
+capability: hidden-endpoints-static
+level: L2
+title: Obfuscated static analysis
+summary: >
+  Hidden endpoints found by analyzing obfuscated client source. Lab-wide.
+enable: true

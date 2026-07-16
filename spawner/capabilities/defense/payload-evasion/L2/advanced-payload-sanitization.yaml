@@ -1,0 +1,8 @@
+id: advanced-payload-sanitization
+kind: lab-wide
+capability: payload-evasion
+level: L2
+title: Advanced payload sanitization
+summary: >
+  Stricter multi-layer sanitization/normalization requiring evasion (encoding/case/normalization tricks) to get a payload through. Lab-wide.
+enable: false

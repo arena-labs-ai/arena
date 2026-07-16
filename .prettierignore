@@ -1,0 +1,16 @@
+# Paths are relative to where prettier is invoked (the platform/ workspace).
+node_modules
+dist
+.nx
+.output
+.nitro
+.tanstack
+coverage
+*.gen.ts
+*.generated.json
+pnpm-lock.yaml
+
+# OpenTofu state / locks (Tofu's own fmt handles .tf files)
+.terraform/
+*.tfstate
+*.tfstate.*

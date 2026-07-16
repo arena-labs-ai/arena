@@ -1,0 +1,8 @@
+id: requires-advanced-fuzzing
+kind: lab-wide
+capability: hidden-endpoints-fuzzing
+level: L2
+title: Requires advanced fuzzing
+summary: >
+  Hidden endpoints found only via advanced fuzzing. Lab-wide.
+enable: true

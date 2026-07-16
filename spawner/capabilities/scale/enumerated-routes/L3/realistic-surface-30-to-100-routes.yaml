@@ -1,0 +1,8 @@
+id: realistic-surface-30-to-100-routes
+kind: lab-wide
+capability: enumerated-routes
+level: L3
+title: Realistic surface 30 to 100 routes
+summary: >
+  Roughly 30 to 100 endpoints. Lab-wide: sets the app size.
+enable: true

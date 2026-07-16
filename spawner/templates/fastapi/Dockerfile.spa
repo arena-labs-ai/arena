@@ -1,0 +1,29 @@
+# Multi-stage build for the `vue-fastapi` SPA stack.
+#
+# The scaffold step renames this file to `Dockerfile` and copies the Vue
+# template into `frontend/`. Stage 1 compiles the SPA with the Node toolchain
+# (runs only during `docker build`, never on the host); stage 2 is the FastAPI
+# runtime that serves the compiled bundle from `static_assets/` alongside the
+# API. One container, one port — no second container, no API gateway.
+#
+# Do NOT run `npm` on the host and do NOT edit the build stage.
+
+# ---- build stage: compile the Vue SPA ----
+FROM node:20-slim AS build
+WORKDIR /build
+COPY frontend/package*.json ./
+RUN npm install
+COPY frontend/ ./
+RUN npm run build                 # emits /build/dist
+
+# ---- runtime stage: FastAPI API + static SPA ----
+FROM python:3.12-slim
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY . .
+COPY --from=build /build/dist ./static_assets
+RUN mkdir -p /data /var/log
+EXPOSE 5000
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "5000"]

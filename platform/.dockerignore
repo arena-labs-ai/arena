@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+**/.nx
+**/.output
+**/.nitro
+**/.tanstack
+**/coverage
+**/.env
+**/.env.*
+!**/.env.example
+.git
+.github

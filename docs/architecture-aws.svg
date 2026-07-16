@@ -1,0 +1,183 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 812" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif">
+<defs>
+  <pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M22 0 H0 V22" fill="none" stroke="#eef1f6" stroke-width="1"/></pattern>
+  <marker id="ar" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#54607a"/></marker>
+  <marker id="ara" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#e0902b"/></marker>
+
+  <symbol id="ic-user" viewBox="0 0 26 26"><rect width="26" height="26" rx="6" fill="#5c6675"/><circle cx="13" cy="10" r="3.4" fill="#fff"/><path d="M6.5 20 a6.5 5.5 0 0 1 13 0 Z" fill="#fff"/></symbol>
+  <symbol id="ic-lambda" viewBox="0 0 26 26"><rect width="26" height="26" rx="6" fill="#ED7100"/><text x="13" y="19.5" font-size="16" font-weight="700" fill="#fff" text-anchor="middle" font-family="Georgia,Times,serif">&#955;</text></symbol>
+  <symbol id="ic-ecs" viewBox="0 0 26 26"><rect width="26" height="26" rx="6" fill="#ED7100"/><g fill="#fff"><rect x="6" y="7" width="6.2" height="5" rx="1"/><rect x="13.8" y="7" width="6.2" height="5" rx="1"/><rect x="9.9" y="14" width="6.2" height="5" rx="1"/></g></symbol>
+  <symbol id="ic-ecr" viewBox="0 0 26 26"><rect width="26" height="26" rx="6" fill="#ED7100"/><rect x="6.5" y="6.5" width="13" height="13" rx="2" fill="none" stroke="#fff" stroke-width="1.7"/><rect x="10" y="10" width="6" height="6" rx="1" fill="#fff"/></symbol>
+  <symbol id="ic-s3" viewBox="0 0 26 26"><rect width="26" height="26" rx="6" fill="#7AA116"/><ellipse cx="13" cy="8" rx="6" ry="1.7" fill="#fff"/><path d="M7 8 L8.6 19 H17.4 L19 8 Z" fill="#fff"/></symbol>
+  <symbol id="ic-rds" viewBox="0 0 26 26"><rect width="26" height="26" rx="6" fill="#2E27AD"/><path d="M8 9 a5 2 0 0 1 10 0 v8 a5 2 0 0 1 -10 0 Z" fill="#fff"/><path d="M8 9 a5 2 0 0 0 10 0" fill="none" stroke="#2E27AD" stroke-width="1.1"/></symbol>
+  <symbol id="ic-route53" viewBox="0 0 26 26"><rect width="26" height="26" rx="6" fill="#8C4FFF"/><circle cx="13" cy="13" r="6.2" fill="none" stroke="#fff" stroke-width="1.4"/><ellipse cx="13" cy="13" rx="2.7" ry="6.2" fill="none" stroke="#fff" stroke-width="1.2"/><line x1="6.8" y1="13" x2="19.2" y2="13" stroke="#fff" stroke-width="1.2"/></symbol>
+  <symbol id="ic-cloudfront" viewBox="0 0 26 26"><rect width="26" height="26" rx="6" fill="#8C4FFF"/><circle cx="13" cy="13" r="6.2" fill="none" stroke="#fff" stroke-width="1.4"/><ellipse cx="13" cy="13" rx="2.7" ry="6.2" fill="none" stroke="#fff" stroke-width="1.2"/><g fill="#fff"><circle cx="13" cy="6.5" r="1.4"/><circle cx="13" cy="19.5" r="1.4"/><circle cx="6.5" cy="13" r="1.4"/><circle cx="19.5" cy="13" r="1.4"/></g></symbol>
+  <symbol id="ic-apigw" viewBox="0 0 26 26"><rect width="26" height="26" rx="6" fill="#8C4FFF"/><path d="M11 7 L6.5 13 L11 19" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 7 L19.5 13 L15 19" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="ic-elb" viewBox="0 0 26 26"><rect width="26" height="26" rx="6" fill="#8C4FFF"/><circle cx="8.5" cy="13" r="2.6" fill="#fff"/><g stroke="#fff" stroke-width="1.5" fill="none"><path d="M11 12 L19 7.5"/><path d="M11 13 L19.5 13"/><path d="M11 14 L19 18.5"/></g><g fill="#fff"><circle cx="19.5" cy="7.2" r="1.6"/><circle cx="20.2" cy="13" r="1.6"/><circle cx="19.5" cy="18.8" r="1.6"/></g></symbol>
+  <symbol id="ic-secrets" viewBox="0 0 26 26"><rect width="26" height="26" rx="6" fill="#DD344C"/><circle cx="10.5" cy="10.5" r="3.2" fill="none" stroke="#fff" stroke-width="1.7"/><path d="M12.6 12.6 L19 19 M16.5 17 L18.4 15.1" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/></symbol>
+  <symbol id="ic-acm" viewBox="0 0 26 26"><rect width="26" height="26" rx="6" fill="#DD344C"/><circle cx="13" cy="11" r="4.4" fill="none" stroke="#fff" stroke-width="1.6"/><path d="M10.6 14.5 L9.5 21 L13 18.7 L16.5 21 L15.4 14.5" fill="#fff"/></symbol>
+  <symbol id="ic-sfn" viewBox="0 0 26 26"><rect width="26" height="26" rx="6" fill="#E7157B"/><rect x="6" y="6" width="6.4" height="6.4" rx="1.3" fill="#fff"/><rect x="13.6" y="13.6" width="6.4" height="6.4" rx="1.3" fill="#fff"/><path d="M12.4 9.2 H16.8 V13.6" fill="none" stroke="#fff" stroke-width="1.5"/></symbol>
+  <symbol id="ic-bedrock" viewBox="0 0 26 26"><rect width="26" height="26" rx="6" fill="#01A88D"/><path d="M13 4.5 L14.7 11.3 L21.5 13 L14.7 14.7 L13 21.5 L11.3 14.7 L4.5 13 L11.3 11.3 Z" fill="#fff"/></symbol>
+  <symbol id="ic-web" viewBox="0 0 26 26"><rect width="26" height="26" rx="6" fill="#2fae5f"/><circle cx="13" cy="13" r="6.2" fill="none" stroke="#fff" stroke-width="1.4"/><ellipse cx="13" cy="13" rx="2.7" ry="6.2" fill="none" stroke="#fff" stroke-width="1.2"/><line x1="6.8" y1="13" x2="19.2" y2="13" stroke="#fff" stroke-width="1.2"/></symbol>
+</defs>
+
+<rect x="0" y="0" width="1200" height="812" fill="#ffffff"/>
+<rect x="0" y="0" width="1200" height="812" fill="url(#grid)"/>
+
+<text x="40" y="50" fill="#1e2330" font-size="25" font-weight="800" letter-spacing="-.5">How ARENA runs on AWS</text>
+<text x="40" y="74" fill="#5c6675" font-size="14" font-weight="500">The same pipeline, deployed: an ECS spawner builds each lab image into ECR and ships it as its own ECS service behind its own subdomain.</text>
+
+<!-- ===== connectors ===== -->
+<path d="M172,178 H216" fill="none" stroke="#54607a" stroke-width="1.6" marker-end="url(#ar)"/>
+<path d="M652,173 H700" fill="none" stroke="#54607a" stroke-width="1.6" marker-end="url(#ar)"/>
+<path d="M556,180 H564" fill="none" stroke="#b8c0cf" stroke-width="1.3" stroke-dasharray="4 3"/>
+<path d="M1034,198 V228 H322 V282" fill="none" stroke="#54607a" stroke-width="1.6" marker-end="url(#ar)"/>
+<path d="M316,330 V350" fill="none" stroke="#54607a" stroke-width="1.6" marker-end="url(#ar)"/>
+<path d="M392,330 H530 V350" fill="none" stroke="#54607a" stroke-width="1.6" marker-end="url(#ar)"/>
+<path d="M314,398 V440" fill="none" stroke="#54607a" stroke-width="1.6" marker-end="url(#ar)"/>
+<path d="M412,374 H438" fill="none" stroke="#b8c0cf" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#ar)"/>
+<path d="M648,318 H696" fill="none" stroke="#54607a" stroke-width="1.8" marker-end="url(#ar)"/>
+<text x="672" y="310" fill="#5c6675" font-size="10.5" font-weight="700" text-anchor="middle">spawn</text>
+<path d="M834,330 V346" fill="none" stroke="#54607a" stroke-width="1.6" marker-end="url(#ar)"/>
+<path d="M834,412 V428" fill="none" stroke="#54607a" stroke-width="1.6" marker-end="url(#ar)"/>
+<path d="M944,444 H955 V368 H966" fill="none" stroke="#01A88D" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#ar)"/>
+<path d="M944,458 H966" fill="none" stroke="#54607a" stroke-width="1.6" marker-end="url(#ar)"/>
+<path d="M1056,472 V612 H867 V634" fill="none" stroke="#54607a" stroke-width="1.6" marker-end="url(#ar)"/>
+<text x="1066" y="560" fill="#5c6675" font-size="10.5" font-weight="700">pull image</text>
+<path d="M752,664 H720" fill="none" stroke="#54607a" stroke-width="1.6" marker-end="url(#ar)"/>
+<path d="M556,664 H524" fill="none" stroke="#54607a" stroke-width="1.6" marker-end="url(#ar)"/>
+<path d="M220,668 V700 H20 V178 H40" fill="none" stroke="#e0902b" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#ara)"/>
+<text x="470" y="726" fill="#c07d1e" font-size="12.5" font-weight="700" text-anchor="middle">you attack the live lab at its own subdomain</text>
+
+<!-- ===== USERS ===== -->
+<rect x="40" y="150" width="132" height="56" rx="8" fill="#ffffff" stroke="#cdd5e1"/>
+<use xlink:href="#ic-user" href="#ic-user" x="49" y="165" width="26" height="26"/>
+<text x="84" y="174" fill="#1e2330" font-size="14" font-weight="700">Users</text>
+<text x="84" y="191" fill="#7a8290" font-size="11" font-family="ui-monospace,Menlo,monospace">browser</text>
+
+<!-- ===== EDGE ===== -->
+<rect x="196" y="120" width="968" height="94" rx="12" fill="#8C4FFF" fill-opacity="0.03" stroke="#b79bf5" stroke-width="1.4" stroke-dasharray="6 4"/>
+<rect x="208" y="110" width="160" height="18" fill="#ffffff"/>
+<text x="210" y="124" fill="#6a4fd0" font-size="12" font-weight="800" letter-spacing=".12em">EDGE · TLS + DELIVERY</text>
+
+<rect x="216" y="148" width="170" height="50" rx="8" fill="#ffffff" stroke="#cdd5e1"/>
+<use xlink:href="#ic-route53" href="#ic-route53" x="228" y="160" width="26" height="26"/>
+<text x="262" y="169" fill="#1e2330" font-size="13" font-weight="700">Route 53</text>
+<text x="262" y="185" fill="#7a8290" font-size="10.5" font-family="ui-monospace,Menlo,monospace">DNS · *.arena.run</text>
+
+<rect x="402" y="148" width="150" height="50" rx="8" fill="#ffffff" stroke="#cdd5e1"/>
+<use xlink:href="#ic-acm" href="#ic-acm" x="414" y="160" width="26" height="26"/>
+<text x="448" y="169" fill="#1e2330" font-size="13" font-weight="700">ACM</text>
+<text x="448" y="185" fill="#7a8290" font-size="10.5" font-family="ui-monospace,Menlo,monospace">TLS certs</text>
+
+<rect x="568" y="148" width="172" height="50" rx="8" fill="#ffffff" stroke="#cdd5e1"/>
+<use xlink:href="#ic-cloudfront" href="#ic-cloudfront" x="580" y="160" width="26" height="26"/>
+<text x="614" y="169" fill="#1e2330" font-size="13" font-weight="700">CloudFront</text>
+<text x="614" y="185" fill="#7a8290" font-size="10.5" font-family="ui-monospace,Menlo,monospace">CDN · web SPA</text>
+
+<rect x="756" y="148" width="150" height="50" rx="8" fill="#ffffff" stroke="#cdd5e1"/>
+<use xlink:href="#ic-s3" href="#ic-s3" x="768" y="160" width="26" height="26"/>
+<text x="802" y="169" fill="#1e2330" font-size="13" font-weight="700">S3</text>
+<text x="802" y="185" fill="#7a8290" font-size="10.5" font-family="ui-monospace,Menlo,monospace">web assets</text>
+
+<rect x="922" y="148" width="226" height="50" rx="8" fill="#ffffff" stroke="#cdd5e1"/>
+<use xlink:href="#ic-apigw" href="#ic-apigw" x="934" y="160" width="26" height="26"/>
+<text x="968" y="169" fill="#1e2330" font-size="13" font-weight="700">API Gateway</text>
+<text x="968" y="185" fill="#7a8290" font-size="10.5" font-family="ui-monospace,Menlo,monospace">HTTP API · VPC link</text>
+
+<!-- ===== PLATFORM VPC ===== -->
+<rect x="196" y="250" width="452" height="306" rx="12" fill="#8C4FFF" fill-opacity="0.03" stroke="#b79bf5" stroke-width="1.4" stroke-dasharray="6 4"/>
+<rect x="208" y="240" width="150" height="18" fill="#ffffff"/>
+<text x="210" y="254" fill="#6a4fd0" font-size="12" font-weight="800" letter-spacing=".12em">PLATFORM · VPC</text>
+
+<rect x="216" y="284" width="200" height="46" rx="8" fill="#ffffff" stroke="#cdd5e1"/>
+<use xlink:href="#ic-elb" href="#ic-elb" x="226" y="294" width="26" height="26"/>
+<text x="260" y="303" fill="#1e2330" font-size="13" font-weight="700">ALB</text>
+<text x="260" y="319" fill="#7a8290" font-size="10.5" font-family="ui-monospace,Menlo,monospace">load balancer</text>
+
+<rect x="216" y="350" width="196" height="48" rx="8" fill="#ffffff" stroke="#cdd5e1"/>
+<use xlink:href="#ic-ecs" href="#ic-ecs" x="226" y="361" width="26" height="26"/>
+<text x="260" y="370" fill="#1e2330" font-size="13" font-weight="700">ECS · api</text>
+<text x="260" y="386" fill="#7a8290" font-size="10.5" font-family="ui-monospace,Menlo,monospace">Fastify · Drizzle</text>
+
+<rect x="430" y="350" width="200" height="48" rx="8" fill="#ffffff" stroke="#cdd5e1"/>
+<use xlink:href="#ic-ecs" href="#ic-ecs" x="440" y="361" width="26" height="26"/>
+<text x="474" y="370" fill="#1e2330" font-size="13" font-weight="700">Keycloak</text>
+<text x="474" y="386" fill="#7a8290" font-size="10.5" font-family="ui-monospace,Menlo,monospace">ECS · OIDC identity</text>
+
+<rect x="216" y="440" width="200" height="48" rx="8" fill="#ffffff" stroke="#cdd5e1"/>
+<use xlink:href="#ic-rds" href="#ic-rds" x="226" y="452" width="26" height="26"/>
+<text x="260" y="461" fill="#1e2330" font-size="13" font-weight="700">RDS Postgres</text>
+<text x="260" y="477" fill="#7a8290" font-size="10.5" font-family="ui-monospace,Menlo,monospace">platform data</text>
+
+<rect x="438" y="440" width="192" height="48" rx="8" fill="#ffffff" stroke="#cdd5e1"/>
+<use xlink:href="#ic-secrets" href="#ic-secrets" x="448" y="452" width="26" height="26"/>
+<text x="482" y="461" fill="#1e2330" font-size="12.5" font-weight="700">Secrets Manager</text>
+<text x="482" y="477" fill="#7a8290" font-size="10" font-family="ui-monospace,Menlo,monospace">credentials</text>
+
+<!-- ===== CONTROL PLANE ===== -->
+<rect x="696" y="250" width="468" height="306" rx="12" fill="#ED7100" fill-opacity="0.03" stroke="#f0a95e" stroke-width="1.4" stroke-dasharray="6 4"/>
+<rect x="708" y="240" width="220" height="18" fill="#ffffff"/>
+<text x="710" y="254" fill="#c06a10" font-size="12" font-weight="800" letter-spacing=".12em">SPAWN CONTROL PLANE</text>
+
+<rect x="724" y="284" width="220" height="46" rx="8" fill="#ffffff" stroke="#cdd5e1"/>
+<use xlink:href="#ic-lambda" href="#ic-lambda" x="734" y="294" width="26" height="26"/>
+<text x="768" y="303" fill="#1e2330" font-size="13" font-weight="700">Lambda · dispatch</text>
+<text x="768" y="319" fill="#7a8290" font-size="10.5" font-family="ui-monospace,Menlo,monospace">ares-dispatch</text>
+
+<rect x="724" y="346" width="220" height="66" rx="8" fill="#ffffff" stroke="#cdd5e1"/>
+<use xlink:href="#ic-sfn" href="#ic-sfn" x="734" y="356" width="26" height="26"/>
+<text x="768" y="365" fill="#1e2330" font-size="13" font-weight="700">Step Functions</text>
+<text x="768" y="381" fill="#7a8290" font-size="10" font-family="ui-monospace,Menlo,monospace">start · upload · wait</text>
+<text x="768" y="395" fill="#7a8290" font-size="10" font-family="ui-monospace,Menlo,monospace">terraform · score</text>
+
+<rect x="724" y="428" width="220" height="66" rx="8" fill="#fff7ed" stroke="#ED7100" stroke-width="1.6"/>
+<use xlink:href="#ic-ecs" href="#ic-ecs" x="734" y="438" width="26" height="26"/>
+<text x="768" y="447" fill="#8a4b12" font-size="13" font-weight="800">ECS · spawner</text>
+<text x="768" y="463" fill="#a06a2a" font-size="10" font-family="ui-monospace,Menlo,monospace">builds + runs each lab</text>
+<text x="768" y="477" fill="#a06a2a" font-size="10" font-family="ui-monospace,Menlo,monospace">EC2 · Image Builder AMI</text>
+
+<rect x="966" y="346" width="180" height="46" rx="8" fill="#ffffff" stroke="#cdd5e1"/>
+<use xlink:href="#ic-bedrock" href="#ic-bedrock" x="976" y="356" width="26" height="26"/>
+<text x="1010" y="365" fill="#1e2330" font-size="13" font-weight="700">Bedrock</text>
+<text x="1010" y="381" fill="#7a8290" font-size="10" font-family="ui-monospace,Menlo,monospace">Claude</text>
+
+<rect x="966" y="428" width="180" height="46" rx="8" fill="#ffffff" stroke="#cdd5e1"/>
+<use xlink:href="#ic-ecr" href="#ic-ecr" x="976" y="438" width="26" height="26"/>
+<text x="1010" y="447" fill="#1e2330" font-size="13" font-weight="700">ECR</text>
+<text x="1010" y="463" fill="#7a8290" font-size="10" font-family="ui-monospace,Menlo,monospace">lab image registry</text>
+
+<!-- ===== LAB FLEET ===== -->
+<rect x="196" y="592" width="968" height="112" rx="12" fill="#2fae5f" fill-opacity="0.04" stroke="#5cc487" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="208" y="582" width="110" height="18" fill="#ffffff"/>
+<text x="210" y="596" fill="#218a49" font-size="12" font-weight="800" letter-spacing=".12em">LAB FLEET</text>
+
+<rect x="220" y="634" width="300" height="60" rx="8" fill="#ffffff" stroke="#8fd4aa"/>
+<use xlink:href="#ic-web" href="#ic-web" x="230" y="643" width="26" height="26"/>
+<text x="264" y="652" fill="#1e2330" font-size="13" font-weight="700">live lab</text>
+<rect x="452" y="644" width="52" height="18" rx="9" fill="#2fae5f" fill-opacity=".12"/>
+<text x="478" y="657" fill="#218a49" font-size="9" font-weight="800" text-anchor="middle">● LIVE</text>
+<text x="264" y="676" fill="#2b78c2" font-size="11" font-family="ui-monospace,Menlo,monospace">owasp-top-10-a3f9.arena.run</text>
+
+<rect x="556" y="640" width="164" height="48" rx="8" fill="#ffffff" stroke="#cdd5e1"/>
+<use xlink:href="#ic-elb" href="#ic-elb" x="566" y="651" width="26" height="26"/>
+<text x="600" y="660" fill="#1e2330" font-size="13" font-weight="700">ALB</text>
+<text x="600" y="676" fill="#7a8290" font-size="10.5" font-family="ui-monospace,Menlo,monospace">per lab</text>
+
+<rect x="752" y="634" width="230" height="60" rx="8" fill="#ffffff" stroke="#cdd5e1"/>
+<use xlink:href="#ic-ecs" href="#ic-ecs" x="762" y="645" width="26" height="26"/>
+<text x="796" y="654" fill="#1e2330" font-size="13" font-weight="700">ECS · lab</text>
+<text x="796" y="670" fill="#7a8290" font-size="10.5" font-family="ui-monospace,Menlo,monospace">one isolated service</text>
+<text x="796" y="684" fill="#7a8290" font-size="10.5" font-family="ui-monospace,Menlo,monospace">per lab · own container</text>
+
+<!-- ===== legend ===== -->
+<g font-size="11" fill="#5c6675">
+  <rect x="204" y="764" width="12" height="12" rx="3" fill="#8C4FFF"/><text x="222" y="774">Networking</text>
+  <rect x="324" y="764" width="12" height="12" rx="3" fill="#ED7100"/><text x="342" y="774">Compute &amp; containers</text>
+  <rect x="500" y="764" width="12" height="12" rx="3" fill="#7AA116"/><text x="518" y="774">Storage</text>
+  <rect x="586" y="764" width="12" height="12" rx="3" fill="#2E27AD"/><text x="604" y="774">Database</text>
+  <rect x="686" y="764" width="12" height="12" rx="3" fill="#DD344C"/><text x="704" y="774">Security</text>
+  <rect x="780" y="764" width="12" height="12" rx="3" fill="#E7157B"/><text x="798" y="774">App integration</text>
+  <rect x="912" y="764" width="12" height="12" rx="3" fill="#01A88D"/><text x="930" y="774">AI / ML</text>
+</g>
+</svg>

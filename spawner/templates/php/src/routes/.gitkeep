@@ -1,0 +1,3 @@
+# Feature route files live here — one PHP file per feature, each returning
+# `function ($app) { ... }`. public/index.php auto-loads every *.php in this
+# directory. This .gitkeep keeps the (initially empty) directory in the template.

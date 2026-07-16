@@ -1,0 +1,8 @@
+id: cookie-based-session
+kind: lab-wide
+capability: session-management
+level: L1
+title: Cookie-based session
+summary: >
+  Auth state held in a session cookie. Lab-wide: the single session model per lab.
+enable: true

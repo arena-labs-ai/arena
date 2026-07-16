@@ -1,0 +1,8 @@
+id: basic-payload-sanitization
+kind: lab-wide
+capability: payload-evasion
+level: L1
+title: Basic payload sanitization
+summary: >
+  Basic server-side sanitization (allow/deny lists, simple escaping) that naive payloads trip but encoded/obfuscated ones slip past. Lab-wide.
+enable: false

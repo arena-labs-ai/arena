@@ -1,0 +1,44 @@
+name: tofu setup
+description: |
+  Installs OpenTofu and runs `tofu init` against the shared S3 backend.
+  The state bucket follows the convention ares-tofu-state-<ACCOUNT_ID>-<REGION>;
+  the account id is resolved at runtime via `aws sts get-caller-identity`, so no
+  account id is hard-coded in the repo. The per-root state key is passed in.
+
+  AWS credentials must already be configured before this action runs.
+
+inputs:
+  state-key:
+    required: true
+    description: Backend state key (e.g. terraform.tfstate, keycloak.tfstate).
+  region:
+    default: us-west-2
+    description: AWS region for the state bucket and lock table.
+  working-directory:
+    default: '.'
+    description: |
+      TF root directory, relative to the workspace. Composite actions don't
+      inherit `defaults.run.working-directory` from the calling job, so the
+      caller has to pass it through explicitly.
+  tofu-version:
+    default: 1.12.0
+
+runs:
+  using: composite
+  steps:
+    - uses: opentofu/setup-opentofu@v1
+      with:
+        tofu_version: ${{ inputs.tofu-version }}
+
+    - name: tofu init
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: |
+        account_id="$(aws sts get-caller-identity --query Account --output text)"
+        region="${{ inputs.region }}"
+        tofu init -reconfigure \
+          -backend-config="bucket=ares-tofu-state-${account_id}-${region}" \
+          -backend-config="region=${region}" \
+          -backend-config="dynamodb_table=ares-tofu-locks" \
+          -backend-config="encrypt=true" \
+          -backend-config="key=${{ inputs.state-key }}"

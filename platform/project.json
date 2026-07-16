@@ -1,0 +1,14 @@
+{
+  "name": "platform",
+  "$schema": "./node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "targets": {
+    "dev": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "web",
+        "command": "vite --mode demo"
+      }
+    }
+  }
+}

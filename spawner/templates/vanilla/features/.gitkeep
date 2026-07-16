@@ -1,0 +1,4 @@
+# Feature modules are dropped here, one self-contained ES module per feature.
+# Each features/<id>.js exports a `nav` descriptor + a `render(container, api, user)` function.
+# features/manifest.json is generated deterministically by a pipeline wire-step
+# (sorted glob of features/*.js); it is NOT hand-edited. See app.js for the full contract.

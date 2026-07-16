@@ -1,0 +1,29 @@
+id: mfa-or-delegated-otp
+kind: lab-wide
+capability: auth-strength
+level: L2
+title: Password plus TOTP second factor
+summary: >
+  Username and password followed by a time-based one-time code (TOTP) as a
+  mandatory second factor. Lab-wide: the single auth system the whole app is
+  gated behind.
+technique: >
+  Build a strict two-step sign-in. Step 1: the login form posts to
+  `POST /api/auth/login` with `{"username": ..., "password": ...}`. On a correct
+  password respond 2xx WITHOUT a full session cookie — return `{"mfa_required":
+  true}` and set only a short-lived challenge cookie marking this user as
+  password-verified. Step 2: the app then asks for the 6-digit code and posts it
+  to `POST /api/auth/mfa` with `{"username": ..., "code": ...}` (reuse the
+  challenge cookie); on a correct, current code respond 2xx and set the real
+  HTTP-only session cookie. A wrong or missing code responds 4xx and grants NO
+  session — the password step alone must never authenticate.
+
+  Validate the code as RFC 6238 TOTP with these EXACT defaults, which both sides
+  pin: HMAC-SHA1, 6 digits, a 30-second period, and a base32-encoded secret. The
+  per-credential base32 secret is `totp_secret` in the spec `credentials` block
+  above — validate against it. You MUST accept the current 30s window AND the
+  immediately-adjacent windows (previous and next) so a code minted near a window
+  boundary still verifies. Do not store or accept a static code. Expose
+  `GET /api/auth/me` returning the signed-in user's `username` in the JSON body
+  when the session is valid (401 otherwise), and sign-out as usual.
+enable: true

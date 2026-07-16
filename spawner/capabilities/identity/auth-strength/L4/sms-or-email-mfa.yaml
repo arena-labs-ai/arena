@@ -1,0 +1,8 @@
+id: sms-or-email-mfa
+kind: lab-wide
+capability: auth-strength
+level: L4
+title: SMS or email MFA
+summary: >
+  Multi-factor auth via SMS or email codes. Lab-wide.
+enable: false

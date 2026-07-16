@@ -1,0 +1,51 @@
+# Applies to every image built from the repo root (the platform/api image now
+# uses a repo-root context; the spawner/scorer/terraform-runner images already
+# do). Patterns are recursive so nested workspaces are covered too.
+
+# ── Python ────────────────────────────────────────────────────────────────────
+**/.venv/
+**/__pycache__/
+*.py[cod]
+**/*.egg-info/
+**/.mypy_cache/
+**/.ruff_cache/
+**/.pytest_cache/
+
+# ── Build output ──────────────────────────────────────────────────────────────
+**/dist/
+**/build/
+**/.nx/
+**/coverage/
+
+# ── Generated ARENA outputs ────────────────────────────────────────────────────
+spawner/out/
+
+# ── Terraform state & provider cache (~2 GB) ──────────────────────────────────
+**/.terraform/
+**/.terraform.lock.hcl
+**/terraform.tfstate
+**/terraform.tfstate.backup
+terraform/modules/arena-control-plane/.build/
+
+# ── Git & CI ──────────────────────────────────────────────────────────────────
+.git/
+.gitignore
+.github/
+
+# ── Node ──────────────────────────────────────────────────────────────────────
+**/node_modules/
+npm-debug.log*
+
+# ── Secrets & local config ────────────────────────────────────────────────────
+**/.env
+**/*.env.local
+
+# ── Docs / scripts (not needed inside images) ─────────────────────────────────
+spawner/docs/
+spawner/scripts/
+
+# ── IDE & OS ──────────────────────────────────────────────────────────────────
+.DS_Store
+.idea/
+.vscode/
+*.swp

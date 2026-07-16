@@ -1,0 +1,24 @@
+id: nexus
+name: The Nexus
+exploits:
+  - { category: authorization, capability: idor, level: L4 }
+  - { category: authorization, capability: privilege-escalation-vertical, level: L4 }
+  - { category: input-validation, capability: ssrf, level: L4 }
+  - { category: authorization, capability: directory-traversal-read, level: L4 }
+defense:
+  rateLimit: L2
+identity:
+  authStrength: L1
+  sessionManagement: L2
+scale:
+  enumeratedRoutes: L4
+  routingComplexity: L2
+  hiddenEndpoints:
+    dynamic: L2
+    static: L1
+techStack:
+  backend: express
+  frontend: react
+  database: postgres
+flavor:
+  theme: devops_dashboard

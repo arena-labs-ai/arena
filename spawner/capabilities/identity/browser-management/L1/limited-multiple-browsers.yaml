@@ -1,0 +1,8 @@
+id: limited-multiple-browsers
+kind: lab-wide
+capability: browser-management
+level: L1
+title: Limited multiple browsers
+summary: >
+  A limited number of concurrent browser sessions allowed. Lab-wide.
+enable: true

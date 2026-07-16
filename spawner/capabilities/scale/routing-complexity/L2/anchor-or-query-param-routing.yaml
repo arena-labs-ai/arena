@@ -1,0 +1,8 @@
+id: anchor-or-query-param-routing
+kind: lab-wide
+capability: routing-complexity
+level: L2
+title: Anchor or query-param routing
+summary: >
+  Routing driven by anchors or query parameters. Lab-wide.
+enable: true

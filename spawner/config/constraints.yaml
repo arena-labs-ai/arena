@@ -1,0 +1,30 @@
+# Spec-validity policy. See agent_docs/spec_validity.md.
+# Facts live per-capability in capabilities/**/requires.resources; this is the
+# policy that interprets them. A resource absent here is a build hint only.
+resources:
+  auth: { requires_auth: true }
+  multi_user: { requires_auth: true }
+  roles: { requires_auth: true }
+  # database_in lists the databases that satisfy the resource. The lab db is
+  # hardcoded sqlite until the picker ships, so nosql_db/ldap are unsatisfiable —
+  # their exploits are disabled in the builder and rejected at the boundary.
+  sql_db: { database_in: [sqlite, postgres, mysql] }
+  nosql_db: { database_in: [mongodb] }
+  ldap: { database_in: [] }
+
+# when set (non-null) => require must be too.
+axis_rules:
+  - when: { field: identity.sessionManagement, is: present }
+    require: { field: identity.authStrength, is: present }
+    message: "Session management needs authentication — set Identity & Access → Auth strength."
+  - when: { field: identity.browserManagement, is: present }
+    require: { field: identity.authStrength, is: present }
+    message: "Browser management needs authentication — set Identity & Access → Auth strength."
+
+# Non-blocking advisories: a defense knob is set but no selected exploit is in a
+# category it can act on, so the control has nothing to do. Surfaced in the web
+# builder; never blocks generation.
+defense_warnings:
+  - field: defense.payloadEvasion
+    acts_on_categories: [input-validation, client-side]
+    message: "Payload-filter evasion has no injection-class vulnerability to act on."

@@ -1,0 +1,2 @@
+ALTER TABLE "lab_instances" ADD COLUMN "expires_at" timestamp with time zone;--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "lab_instances_expires_at_idx" ON "lab_instances" USING btree ("status","expires_at");

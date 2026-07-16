@@ -1,0 +1,6 @@
+fastapi>=0.111
+uvicorn[standard]>=0.29
+starlette>=0.37
+pwdlib[argon2]>=0.2
+itsdangerous>=2.1
+requests

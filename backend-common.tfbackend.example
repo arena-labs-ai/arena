@@ -1,0 +1,14 @@
+# Shared OpenTofu/Terraform backend config (single source of truth for the
+# S3 state bucket, region, and lock table). Copy to `backend-common.tfbackend`
+# and fill in your AWS account id — the real file is gitignored.
+#
+#   cp backend-common.tfbackend.example backend-common.tfbackend
+#   # then set the bucket to ares-tofu-state-<your-account-id>-<region>
+#
+# The bucket name convention is ares-tofu-state-<ACCOUNT_ID>-<REGION>. Get your
+# account id with: aws sts get-caller-identity --query Account --output text
+# (CI resolves it automatically — see .github/actions/tofu-setup/action.yml).
+bucket         = "ares-tofu-state-<AWS_ACCOUNT_ID>-us-west-2"
+region         = "us-west-2"
+dynamodb_table = "ares-tofu-locks"
+encrypt        = true

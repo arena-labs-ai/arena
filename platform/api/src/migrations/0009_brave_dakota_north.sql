@@ -1,0 +1,1 @@
+ALTER TABLE "labs" ADD COLUMN "generation_cost_usd" double precision;

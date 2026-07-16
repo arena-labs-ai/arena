@@ -1,0 +1,9 @@
+id: basic-client-side-captcha
+kind: lab-wide
+capability: captcha
+level: L1
+title: Basic client-side CAPTCHA
+summary: >
+  Simple client-side CAPTCHA (read digits from an image) bypassable by reading
+  the value or skipping the client check. Lab-wide.
+enable: false

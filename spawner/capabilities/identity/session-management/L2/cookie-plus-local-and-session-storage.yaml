@@ -1,0 +1,8 @@
+id: cookie-plus-local-and-session-storage
+kind: lab-wide
+capability: session-management
+level: L2
+title: Cookie plus local and session storage
+summary: >
+  Auth state spread across a cookie plus localStorage and sessionStorage. Lab-wide.
+enable: true

@@ -1,0 +1,43 @@
+# Multi-stage build for the `react-express` SPA stack.
+#
+# The scaffold step renames this file to `Dockerfile` and copies the React
+# template into `frontend/`. The frontend stage compiles the SPA with the Node
+# toolchain (runs only during `docker build`, never on the host); the deps stage
+# compiles the Express runtime's native modules; the runtime stage serves the
+# compiled bundle from `static_assets/` alongside the API. One container, one
+# port — no second container, no API gateway.
+#
+# `server.js` loads native C++ addons (`better-sqlite3`, `bcrypt`) that need a
+# compiled `.node` binary matching the runtime's platform/arch/ABI. `node:20-slim`
+# has no build toolchain, so it can only install a *prebuilt* binary — and when
+# none exists for the target platform, the source-compile fallback fails, leaving
+# a missing/incompatible binary that crashes the process at `require()` time. So
+# the native modules are compiled in the `deps` stage on the full `node:20` image
+# (which ships gcc/make/python via buildpack-deps) and copied into the slim
+# runtime: same Node major + same target platform = matching ABI.
+#
+# Do NOT run `npm` on the host and do NOT edit the build stages.
+
+# ---- frontend stage: compile the React SPA ----
+FROM node:20 AS frontend
+WORKDIR /build
+COPY frontend/package*.json ./
+RUN npm install
+COPY frontend/ ./
+RUN npm run build                 # emits /build/dist
+
+# ---- deps stage: compile the Express runtime's native modules ----
+FROM node:20 AS deps
+WORKDIR /app
+COPY package*.json ./
+RUN npm install --production
+
+# ---- runtime stage: Express API + static SPA ----
+FROM node:20-slim
+WORKDIR /app
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
+COPY --from=frontend /build/dist ./static_assets
+RUN mkdir -p /data /var/log
+EXPOSE 5000
+CMD ["node", "server.js"]

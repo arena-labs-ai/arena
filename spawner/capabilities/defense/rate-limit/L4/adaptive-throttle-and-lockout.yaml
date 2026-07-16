@@ -1,0 +1,8 @@
+id: adaptive-throttle-and-lockout
+kind: lab-wide
+capability: rate-limit
+level: L4
+title: Adaptive throttle and lockout
+summary: >
+  Per-minute ceiling plus adaptive throttling and account lockout or logout on abuse. Lab-wide.
+enable: false

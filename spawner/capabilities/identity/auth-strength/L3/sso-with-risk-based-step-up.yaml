@@ -1,0 +1,8 @@
+id: sso-with-risk-based-step-up
+kind: lab-wide
+capability: auth-strength
+level: L3
+title: SSO with risk-based step-up
+summary: >
+  SSO login with risk-based step-up and lockout. Lab-wide.
+enable: false

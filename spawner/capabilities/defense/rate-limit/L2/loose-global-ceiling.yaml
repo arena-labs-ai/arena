@@ -1,0 +1,10 @@
+id: loose-global-ceiling
+kind: lab-wide
+capability: rate-limit
+level: L2
+title: Loose global rate-limit ceiling
+summary: >
+  A coarse global request ceiling per client (e.g. ~60 req/min) that an
+  automated attack will trip but normal browsing won't. Lab-wide: applies to
+  every endpoint uniformly.
+enable: true

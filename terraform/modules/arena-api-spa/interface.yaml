@@ -1,0 +1,47 @@
+module: arena-api-spa
+description: >
+  Backend Docker container (API at /api/...) + static frontend deployed to S3,
+  routed via API Gateway. / → S3 bucket, /api → backend container (ALB).
+  The gateway does NOT strip the /api prefix — backend routes must include it.
+
+inputs:
+  challenge_id:
+    type: string
+    description: Unique challenge identifier, used for resource naming and tagging.
+  image_tag:
+    type: string
+    description: Backend Docker image tag (e.g. "arena/identity-collapse-backend:abc1234").
+  container_port:
+    type: int
+    description: Port the backend container listens on.
+  healthcheck_path:
+    type: string
+    default: "/api/health"
+    description: HTTP path on the backend that returns 2xx when healthy.
+  frontend_dist:
+    type: string
+    description: >
+      Local path to the built frontend static assets (relative to the manifest workdir).
+      Terraform uploads the contents of this directory to the S3 bucket.
+      Example: "frontend/dist"
+  credentials:
+    type: list
+    description: >
+      List of {role, username, password} objects. Echoed in outputs
+      and optionally stored in Secrets Manager.
+
+outputs:
+  instance_url:
+    type: string
+    description: >
+      API Gateway URL — the single public entry point for the challenge.
+      / serves the frontend from S3; /api routes to the backend.
+  demo_credentials:
+    type: list
+    description: Echoed credentials list for operator use.
+  s3_bucket:
+    type: string
+    description: Name of the S3 bucket where the frontend was deployed.
+  backend_service_url:
+    type: string
+    description: Internal ALB URL for the backend service (useful for debugging).

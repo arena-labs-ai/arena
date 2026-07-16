@@ -1,0 +1,81 @@
+name: control-plane plan
+
+# Advisory `terraform plan` for the arena-control-plane module on PRs.
+#
+# This module is a separate Terraform root from the OpenTofu platform tree
+# (handled by infra-plan.yml). It uses HashiCorp Terraform and its own S3
+# backend: bucket=ares-tfstate-<account>, key=control-plane.tfstate,
+# lock table=ares-tfstate-lock. No apply here.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'terraform/modules/arena-control-plane/**'
+      # The module zips these lambda sources via archive_file, so their
+      # contents feed the plan (source_code_hash changes ⇒ a diff).
+      - 'lambda/**'
+      - '.github/workflows/control-plane-plan.yml'
+
+permissions:
+  id-token: write
+  contents: read
+
+# A new push to the same PR supersedes the in-flight plan.
+concurrency:
+  group: control-plane-plan-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: terraform/modules/arena-control-plane
+
+jobs:
+  plan:
+    name: terraform plan (control-plane)
+    runs-on: ubuntu-latest
+    environment: CI/CD
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
+          # The wrapper rewrites stdout/exit codes, which breaks plan capture.
+          terraform_wrapper: false
+
+      - name: terraform fmt
+        run: terraform fmt -check -recursive
+
+      - name: terraform init
+        run: |
+          account_id="$(aws sts get-caller-identity --query Account --output text)"
+          terraform init -input=false -reconfigure \
+            -backend-config="bucket=ares-tfstate-${account_id}" \
+            -backend-config="key=control-plane.tfstate" \
+            -backend-config="region=${{ vars.AWS_REGION }}" \
+            -backend-config="dynamodb_table=ares-tfstate-lock" \
+            -backend-config="encrypt=true"
+
+      - name: terraform validate
+        run: terraform validate
+
+      - name: terraform plan
+        run: |
+          set -o pipefail
+          terraform plan -input=false -no-color | tee plan.txt
+
+      - name: Plan summary
+        if: always()
+        run: |
+          {
+            echo '### control-plane terraform plan'
+            echo '```terraform'
+            # Step summaries cap at 1 MiB; keep the tail (the plan verb counts).
+            tail -c 60000 plan.txt 2>/dev/null || echo '(no plan output)'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

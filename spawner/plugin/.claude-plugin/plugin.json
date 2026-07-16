@@ -1,0 +1,5 @@
+{
+  "name": "arena-spawner",
+  "version": "0.1.0",
+  "description": "ARENA spawner staged-pipeline skills (plan, scaffold, add-feature, validate-feature, verify-feature-usability, verify-browser, sanity). Loaded via the Skill tool."
+}

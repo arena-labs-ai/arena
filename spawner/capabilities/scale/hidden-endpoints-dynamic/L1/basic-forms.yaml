@@ -1,0 +1,8 @@
+id: basic-forms
+kind: lab-wide
+capability: hidden-endpoints-dynamic
+level: L1
+title: Basic forms
+summary: >
+  Endpoints reachable only by exercising basic dynamic forms. Lab-wide.
+enable: true

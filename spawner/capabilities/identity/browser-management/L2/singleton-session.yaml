@@ -1,0 +1,8 @@
+id: singleton-session
+kind: lab-wide
+capability: browser-management
+level: L2
+title: Singleton session
+summary: >
+  Only one active session per account; a new login invalidates the old. Lab-wide.
+enable: true

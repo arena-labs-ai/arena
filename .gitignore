@@ -1,0 +1,133 @@
+# --- Node / TypeScript / build output ---
+node_modules/
+dist/
+.nx/
+.output/
+.nitro/
+.tanstack/
+coverage/
+*.tsbuildinfo
+
+# --- Env files ---
+.env
+.env.local
+.env.*.local
+
+# --- Test / dev artifacts ---
+playwright-report/
+test-results/
+.playwright-mcp/
+*.log
+
+# --- OpenTofu / Terraform ---
+.terraform/
+*.tfstate
+*.tfstate.*
+terraform.tfvars
+# Real backend config carries the AWS account id — keep it local, commit only
+# backend-common.tfbackend.example.
+backend-common.tfbackend
+# Note: .terraform.lock.hcl IS committed — it pins provider versions.
+
+# --- Editor / OS ---
+.DS_Store
+.idea/
+.vscode/
+
+# --- Project scratch (screenshots, etc. — keep docs/*.png) ---
+*.png
+!docs/**/*.png
+# Committed product image assets shipped by the web app.
+!platform/web/src/assets/*.png
+!platform/web/public/*.png
+# Keycloak login theme assets (soldier illustration, etc.).
+!platform/keycloak/themes/**/*.png
+
+# --- Python (labs/ ship Python code that needs its own ignores) ---
+__pycache__/
+*.py[codz]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Spyder project settings
+.spyderproject
+.spyproject
+
+# Rope project settings
+.ropeproject
+
+# mkdocs documentation
+/site
+
+# mypy
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# Pyre type checker
+.pyre/
+
+# pytype static type analyzer
+.pytype/
+
+# Cython debug symbols
+cython_debug/
+
+# PyCharm
+#   JetBrains specific template is maintained in a separate JetBrains.gitignore that can
+#   be found at https://github.com/github/gitignore/blob/main/Global/JetBrains.gitignore
+#   and can be added to the global gitignore or merged into this file.  For a more nuclear
+#   option (not recommended) you can uncomment the following to ignore the entire idea folder.
+# .idea/
+
+# Abstra
+#   Abstra is an AI-powered process automation framework.
+#   Ignore directories containing user credentials, local state, and settings.
+#   Learn more at https://abstra.io/docs
+.abstra/
+
+# Visual Studio Code
+#   Visual Studio Code specific template is maintained in a separate VisualStudioCode.gitignore 
+#   that can be found at https://github.com/github/gitignore/blob/main/Global/VisualStudioCode.gitignore
+#   and can be added to the global gitignore or merged into this file. However, if you prefer, 
+#   you could uncomment the following to ignore the entire vscode folder
+# .vscode/
+# Temporary file for partial code execution
+tempCodeRunnerFile.py
+
+# Ruff stuff:
+.ruff_cache/
+
+# PyPI configuration file
+.pypirc
+
+# Marimo
+marimo/_static/
+marimo/_lsp/
+__marimo__/
+
+# Streamlit
+.streamlit/secrets.toml
+
+# ARENA spawn output
+out/
+spawner/out/
+
+# Claude worktrees
+.claude/worktrees/
+
+# Terraform
+**/.terraform/
+**/terraform.tfstate
+**/terraform.tfstate.backup
+**/vars.hcl
+terraform/modules/**/.build/*
+terraform/modules/**/tf-input.json
+terraform/modules/**/test.tfvars.json
+**/*.zip
+terraform/modules/arena-control-plane/.build/dispatch.zip

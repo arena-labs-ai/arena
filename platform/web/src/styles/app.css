@@ -1,0 +1,87 @@
+@import 'tailwindcss';
+
+/*
+ * Semantic colour tokens. Every colour in the app resolves through one of these
+ * — components never hardcode `white`, `black`, `stone-*`, etc. The values here
+ * are the LIGHT theme. The theming mechanism is intact: dark mode worked by
+ * re-pointing these same tokens under `html.dark` / `prefers-color-scheme: dark`,
+ * driven by `lib/theme.ts` and the pre-paint script in `index.html`. The dark
+ * re-pointing has been removed, so the app is light-only — re-add a dark token
+ * block in `@layer base` to bring it back.
+ */
+@theme {
+  /* Surfaces */
+  --color-bench-surface: #faf9f6; /* page background */
+  --color-bench-card: #ffffff; /* cards, inputs, menus, popovers */
+  --color-bench-muted-bg: #f5f5f4; /* subtle fills: code, secondary buttons, highlighted rows */
+  --color-bench-code-bg: #2b2826; /* always-dark code/terminal block */
+
+  /* Text + icons */
+  --color-bench-ink: #2b2826; /* primary text */
+  --color-bench-ink-soft: #44403d; /* secondary text */
+  --color-bench-ink-muted: #928b85; /* muted text */
+
+  /* Accent */
+  --color-bench-accent: #0037ff; /* brand accent */
+  --color-bench-on-accent: #ffffff; /* text/icons sitting on an accent fill */
+
+  /* High-emphasis solid button (light: dark ink button — dark: accent button) */
+  --color-bench-solid-bg: #2b2826;
+  --color-bench-solid-fg: #fafaf9;
+
+  /* Lines */
+  --color-bench-card-border: #000000; /* strong card / outline border */
+  --color-bench-border: #e5e5e5; /* subtle border / divider */
+  --color-bench-rule: #acacac; /* placeholder text, faint rules */
+  --color-bench-shadow: #bbc9f8; /* decorative hard offset shadow */
+
+  /* Status — live / warn / badge */
+  --color-bench-live: #1fc432;
+  --color-bench-live-bg: rgba(31, 196, 50, 0.2);
+  --color-bench-warn: #c4221f;
+  --color-bench-warn-bg: rgba(196, 34, 31, 0.1);
+  --color-bench-badge: #6c1fc4;
+
+  /* Status pills */
+  --color-bench-ok-fg: #065f46;
+  --color-bench-ok-bg: #d1fae5;
+  --color-bench-pending-fg: #92400e;
+  --color-bench-pending-bg: #fef3c7;
+  --color-bench-danger-fg: #991b1b;
+  --color-bench-danger-bg: #fee2e2;
+
+  --font-bench-sans: 'Poppins', ui-sans-serif, system-ui, sans-serif;
+  --font-bench-mono: 'DM Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-bench-serif: 'Crimson Pro', ui-serif, Georgia, serif;
+}
+
+/*
+ * Light-only. Dark mode has been removed but the mechanism is preserved: it
+ * worked by re-pointing the tokens above under `:root.dark` and inside a
+ * `@media (prefers-color-scheme: dark)` block (`:root:not(.light)`), with
+ * `html.light` opting out of the OS media query. To restore it, add those
+ * blocks back here — `lib/theme.ts` already toggles the classes.
+ */
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    background: var(--color-bench-surface);
+    color: var(--color-bench-ink);
+    font-family:
+      ui-sans-serif,
+      system-ui,
+      -apple-system,
+      Segoe UI,
+      Roboto,
+      sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+}

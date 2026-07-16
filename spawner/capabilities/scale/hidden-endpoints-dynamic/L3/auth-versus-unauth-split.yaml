@@ -1,0 +1,9 @@
+id: auth-versus-unauth-split
+kind: lab-wide
+capability: hidden-endpoints-dynamic
+level: L3
+title: Auth versus unauth split
+summary: >
+  The endpoint surface differs between authenticated and unauthenticated
+  states. Lab-wide.
+enable: true

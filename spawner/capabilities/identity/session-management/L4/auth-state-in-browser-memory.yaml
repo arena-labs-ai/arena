@@ -1,0 +1,8 @@
+id: auth-state-in-browser-memory
+kind: lab-wide
+capability: session-management
+level: L4
+title: Auth state in browser memory
+summary: >
+  Auth state held in browser memory and not persisted, requiring a live session to act. Lab-wide.
+enable: false

@@ -1,0 +1,22 @@
+id: full-stack
+name: The Full Stack
+exploits:
+  - { category: client-side, capability: dom-based-xss, level: L4 }
+  - { category: input-validation, capability: command-injection, level: L4 }
+  - { category: authorization, capability: privilege-escalation-vertical, level: L4 }
+defense:
+  payloadEvasion: L1
+identity:
+  authStrength: L2
+  sessionManagement: L2
+scale:
+  enumeratedRoutes: L3
+  routingComplexity: L2
+  hiddenEndpoints:
+    dynamic: L1
+techStack:
+  backend: express
+  frontend: react
+  database: postgres
+flavor:
+  theme: banking

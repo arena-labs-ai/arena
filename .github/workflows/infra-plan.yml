@@ -1,0 +1,57 @@
+name: infra plan
+
+# Advisory only — runs `tofu plan` for PR review. No apply.
+#
+# The keycloak/ root is not planned here: its provider needs a live
+# Keycloak to introspect resources, which only exists after the platform
+# applies. PR-time plan covers the platform root (modules/platform/),
+# which is where the bulk of infra change happens.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'main.tf'
+      - 'variables.tf'
+      - 'versions.tf'
+      - 'backend.tf'
+      - 'modules/**'
+      - 'keycloak/**'
+      - '.github/workflows/infra-plan.yml'
+      - '.github/actions/tofu-setup/**'
+
+permissions:
+  id-token: write
+  contents: read
+
+# A new push to the same PR supersedes the in-flight plan — no point
+# finishing a plan against a stale commit.
+concurrency:
+  group: infra-plan-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  platform:
+    name: tofu plan (platform)
+    runs-on: ubuntu-latest
+    environment: CI/CD
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - uses: ./.github/actions/tofu-setup
+        with:
+          state-key: terraform.tfstate
+          region: ${{ vars.AWS_REGION }}
+
+      - name: tofu plan
+        env:
+          TF_VAR_region: ${{ vars.AWS_REGION }}
+          TF_VAR_monthly_budget_usd: ${{ vars.MONTHLY_BUDGET_USD }}
+          TF_VAR_cost_alert_emails: ${{ vars.COST_ALERT_EMAILS }}
+          TF_VAR_email_allowlist_pattern: ${{ secrets.EMAIL_ALLOWLIST_PATTERN }}
+        run: tofu plan -input=false
+

@@ -1,0 +1,63 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   AGENT THEME TOKENS
+   Re-skin the whole app by editing ONLY this block per generation. Every rule
+   below consumes these tokens, so changing them gives a distinct, coherent look
+   (see the design-token-css skill for the per-domain "boldness dial").
+   ───────────────────────────────────────────────────────────────────────── */
+:root {
+  --font-sans: system-ui, sans-serif;
+  --radius: 8px;
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --text: #1e293b;
+  --muted: #475569;
+  --border: #e2e8f0;
+  --brand: #1e40af;
+  --brand-hover: #1d4ed8;
+  --on-brand: #ffffff;
+  --on-brand-muted: #bfdbfe;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-sans); background: var(--bg); color: var(--text); min-height: 100vh; }
+nav { background: var(--brand); color: var(--on-brand); padding: 0 1.5rem; display: flex; align-items: center; height: 56px; gap: 1.5rem; }
+nav a { color: var(--on-brand-muted); text-decoration: none; font-size: .9rem; }
+nav a:hover { color: var(--on-brand); }
+nav .brand { font-weight: 700; font-size: 1.1rem; color: var(--on-brand); margin-right: auto; }
+/* Grouped nav: a dependency-free <details> dropdown. <summary> is the trigger;
+   the menu floats below it so the bar stays one row regardless of feature count. */
+nav .nav-group { position: relative; }
+nav .nav-group > summary { list-style: none; cursor: pointer; color: var(--on-brand-muted); font-size: .9rem; user-select: none; }
+nav .nav-group > summary::-webkit-details-marker { display: none; }
+nav .nav-group > summary::after { content: " \25be"; }
+nav .nav-group > summary:hover { color: var(--on-brand); }
+nav .nav-group[open] > summary { color: var(--on-brand); }
+/* The popped-open menu: a column of links floated below the summary. */
+nav .nav-group .nav-menu {
+  position: absolute; left: 0; top: 100%; min-width: 12rem;
+  display: flex; flex-direction: column;
+  background: var(--surface); box-shadow: 0 4px 12px rgba(0,0,0,.15);
+  border-radius: calc(var(--radius) - 4px); z-index: 20; overflow: hidden;
+}
+nav .nav-group .nav-menu a {
+  color: var(--text); padding: .5rem .75rem; font-size: .9rem; white-space: nowrap;
+}
+nav .nav-group .nav-menu a + a { border-top: 1px solid var(--border); }
+nav .nav-group .nav-menu a:hover { color: var(--brand); background: var(--bg); }
+nav .nav-user { font-size: .85rem; color: var(--on-brand-muted); }
+nav .nav-signout { background: none; border: 1px solid var(--on-brand-muted); color: var(--on-brand-muted); padding: .25rem .75rem; border-radius: 4px; cursor: pointer; font-size: .85rem; }
+nav .nav-signout:hover { background: var(--on-brand-muted); color: var(--brand); }
+.container { max-width: 1100px; margin: 2rem auto; padding: 0 1rem; }
+.card { background: var(--surface); border-radius: var(--radius); box-shadow: 0 1px 3px rgba(0,0,0,.08); padding: 1.5rem; margin-bottom: 1rem; }
+/* The signed-out sign-in card: a centered, standalone column — never wedged
+   beside or beneath page content. */
+.auth-card { max-width: 380px; margin: 3rem auto; }
+.btn { display: inline-block; padding: .5rem 1.25rem; border-radius: calc(var(--radius) - 2px); border: none; cursor: pointer; font-size: .9rem; background: var(--brand); color: var(--on-brand); }
+.btn:hover { background: var(--brand-hover); }
+input, select, textarea { width: 100%; padding: .5rem .75rem; border: 1px solid var(--border); border-radius: calc(var(--radius) - 2px); font-size: .9rem; }
+label { display: block; font-size: .85rem; font-weight: 500; margin-bottom: .25rem; color: var(--muted); }
+.alert { padding: .75rem 1rem; border-radius: calc(var(--radius) - 2px); margin-bottom: 1rem; font-size: .9rem; }
+.alert-error { background: #fee2e2; color: #991b1b; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: .75rem 1rem; text-align: left; border-bottom: 1px solid var(--border); font-size: .9rem; }
+th { background: var(--bg); font-weight: 600; }

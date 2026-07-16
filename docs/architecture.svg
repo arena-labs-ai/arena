@@ -1,0 +1,166 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 740" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif">
+<defs>
+  <pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M22 0 H0 V22" fill="none" stroke="#eef1f6" stroke-width="1"/></pattern>
+  <marker id="ar" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#54607a"/></marker>
+  <marker id="ara" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#e0902b"/></marker>
+</defs>
+
+<rect x="0" y="0" width="1200" height="740" fill="#ffffff"/>
+<rect x="0" y="0" width="1200" height="740" fill="url(#grid)"/>
+
+<text x="40" y="50" fill="#1e2330" font-size="25" font-weight="800" letter-spacing="-.5">How ARENA builds a lab</text>
+<text x="40" y="74" fill="#5c6675" font-size="14" font-weight="500">A YAML spec goes in. A live, fully-exploitable target comes out — every weakness proven real before it ships.</text>
+
+<!-- ============ CONNECTORS (drawn first, under nodes) ============ -->
+<path d="M190,176 H244" fill="none" stroke="#54607a" stroke-width="1.6" marker-end="url(#ar)"/>
+<path d="M190,266 H217 V240 H244" fill="none" stroke="#54607a" stroke-width="1.6" marker-end="url(#ar)"/>
+<path d="M474,240 H500 V172 H538" fill="none" stroke="#54607a" stroke-width="1.6" marker-end="url(#ar)"/>
+<path d="M764,478 H950 V382 H994" fill="none" stroke="#54607a" stroke-width="1.6" marker-end="url(#ar)"/>
+<path d="M349,192 V204" fill="none" stroke="#9aa3b2" stroke-width="1.4" marker-end="url(#ar)"/>
+<path d="M349,256 V280" fill="none" stroke="#9aa3b2" stroke-width="1.4" marker-end="url(#ar)"/>
+<path d="M462,230 V381 H456" fill="none" stroke="#b8c0cf" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#ar)"/>
+
+<!-- pipeline down arrows -->
+<path d="M652,194 V206" fill="none" stroke="#54607a" stroke-width="1.6" marker-end="url(#ar)"/>
+<path d="M652,252 V264" fill="none" stroke="#54607a" stroke-width="1.6" marker-end="url(#ar)"/>
+<path d="M652,310 V322" fill="none" stroke="#54607a" stroke-width="1.6" marker-end="url(#ar)"/>
+<path d="M652,384 V396" fill="none" stroke="#54607a" stroke-width="1.6" marker-end="url(#ar)"/>
+<path d="M652,442 V454" fill="none" stroke="#54607a" stroke-width="1.6" marker-end="url(#ar)"/>
+
+<!-- feature loop <-> verify chips -->
+<path d="M764,346 H784" fill="none" stroke="#54607a" stroke-width="1.6" marker-end="url(#ar)"/>
+<path d="M784,378 H772 V366 H764" fill="none" stroke="#2f6fdb" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#ar)"/>
+
+<!-- shared services dashed up-ties -->
+<path d="M636,510 V498" fill="none" stroke="#aeb7c6" stroke-width="1.3" stroke-dasharray="3 3"/>
+<path d="M836,510 V498" fill="none" stroke="#aeb7c6" stroke-width="1.3" stroke-dasharray="3 3"/>
+
+<!-- attack loop back to browser -->
+<path d="M1080,528 V694 H20 V176 H40" fill="none" stroke="#e0902b" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#ara)"/>
+<text x="470" y="688" fill="#c07d1e" font-size="12.5" font-weight="700" text-anchor="middle">you attack the live lab — straight from the same browser</text>
+
+<!-- ============ CLIENTS ============ -->
+<rect x="40" y="150" width="150" height="56" rx="8" fill="#ffffff" stroke="#cdd5e1"/>
+<circle cx="60" cy="178" r="7" fill="#e0902b"/>
+<text x="78" y="174" fill="#1e2330" font-size="14" font-weight="700">Browser</text>
+<text x="78" y="191" fill="#7a8290" font-size="11" font-family="ui-monospace,Menlo,monospace">platform web UI</text>
+
+<rect x="40" y="238" width="150" height="56" rx="8" fill="#ffffff" stroke="#cdd5e1"/>
+<circle cx="60" cy="266" r="7" fill="#e0902b"/>
+<text x="78" y="262" fill="#1e2330" font-size="14" font-weight="700">CLI</text>
+<text x="78" y="279" fill="#7a8290" font-size="11" font-family="ui-monospace,Menlo,monospace">arena spawn</text>
+
+<!-- ============ PLATFORM group ============ -->
+<rect x="224" y="116" width="250" height="304" rx="12" fill="#2f66c9" fill-opacity="0.03" stroke="#6f9be0" stroke-width="1.4" stroke-dasharray="6 4"/>
+<rect x="236" y="106" width="86" height="18" fill="#ffffff"/>
+<text x="238" y="120" fill="#2f66c9" font-size="12" font-weight="800" letter-spacing=".12em">PLATFORM</text>
+
+<rect x="244" y="140" width="210" height="52" rx="8" fill="#ffffff" stroke="#cdd5e1"/>
+<circle cx="264" cy="166" r="7" fill="#2f6fdb"/>
+<text x="282" y="162" fill="#1e2330" font-size="14" font-weight="700">Web</text>
+<text x="282" y="179" fill="#7a8290" font-size="11" font-family="ui-monospace,Menlo,monospace">React 19 · wizard</text>
+
+<rect x="244" y="204" width="210" height="52" rx="8" fill="#ffffff" stroke="#cdd5e1"/>
+<circle cx="264" cy="230" r="7" fill="#2f6fdb"/>
+<text x="282" y="226" fill="#1e2330" font-size="14" font-weight="700">API</text>
+<text x="282" y="243" fill="#7a8290" font-size="11" font-family="ui-monospace,Menlo,monospace">Fastify · Drizzle</text>
+
+<!-- Postgres cylinder -->
+<g>
+  <path d="M289,290 a65,10 0 0 1 130,0 v44 a65,10 0 0 1 -130,0 z" fill="#ffffff" stroke="#cdd5e1"/>
+  <path d="M289,290 a65,10 0 0 0 130,0" fill="none" stroke="#cdd5e1"/>
+  <circle cx="309" cy="322" r="6" fill="#3563b0"/>
+  <text x="324" y="319" fill="#1e2330" font-size="13.5" font-weight="700">Postgres</text>
+  <text x="324" y="335" fill="#7a8290" font-size="10.5" font-family="ui-monospace,Menlo,monospace">labs · users</text>
+</g>
+
+<rect x="244" y="356" width="210" height="50" rx="8" fill="#ffffff" stroke="#cdd5e1"/>
+<circle cx="264" cy="381" r="7" fill="#8e6fd0"/>
+<text x="282" y="377" fill="#1e2330" font-size="14" font-weight="700">Keycloak</text>
+<text x="282" y="394" fill="#7a8290" font-size="11" font-family="ui-monospace,Menlo,monospace">OIDC identity</text>
+
+<!-- ============ SPAWNER group ============ -->
+<rect x="516" y="116" width="420" height="452" rx="12" fill="#2f66c9" fill-opacity="0.03" stroke="#4b7fd6" stroke-width="1.6" stroke-dasharray="6 4"/>
+<rect x="528" y="106" width="366" height="18" fill="#ffffff"/>
+<text x="530" y="120" fill="#2f66c9" font-size="12" font-weight="800" letter-spacing=".12em">SPAWNER<tspan fill="#7a8290" font-weight="600" letter-spacing="0" font-family="ui-monospace,Menlo,monospace" font-size="11">   agentic pipeline · Python + Claude Agent SDK</tspan></text>
+
+<!-- pipeline stages -->
+<rect x="540" y="150" width="224" height="44" rx="8" fill="#fbfcfe" stroke="#b7c0d0" stroke-dasharray="5 3"/>
+<circle cx="558" cy="172" r="6" fill="#9aa3b2"/>
+<text x="572" y="169" fill="#1e2330" font-size="13.5" font-weight="700">scaffold</text>
+<text x="572" y="184" fill="#8a93a3" font-size="10.5" font-family="ui-monospace,Menlo,monospace">copy stack template</text>
+<text x="756" y="164" fill="#9aa3b2" font-size="9" font-weight="800" text-anchor="end" letter-spacing=".06em">PYTHON</text>
+
+<rect x="540" y="208" width="224" height="44" rx="8" fill="#ffffff" stroke="#cdd5e1"/>
+<circle cx="558" cy="230" r="6" fill="#4b63d6"/>
+<text x="572" y="227" fill="#1e2330" font-size="13.5" font-weight="700">planner</text>
+<text x="572" y="242" fill="#7a8290" font-size="10.5" font-family="ui-monospace,Menlo,monospace">plan.json · picks vulns</text>
+<text x="756" y="222" fill="#9aa3b2" font-size="9" font-weight="800" text-anchor="end" letter-spacing=".06em">AGENT</text>
+
+<rect x="540" y="266" width="224" height="44" rx="8" fill="#ffffff" stroke="#cdd5e1"/>
+<circle cx="558" cy="288" r="6" fill="#4b63d6"/>
+<text x="572" y="285" fill="#1e2330" font-size="13.5" font-weight="700">skeleton</text>
+<text x="572" y="300" fill="#7a8290" font-size="10.5" font-family="ui-monospace,Menlo,monospace">build app + seed DB</text>
+<text x="756" y="280" fill="#9aa3b2" font-size="9" font-weight="800" text-anchor="end" letter-spacing=".06em">AGENT</text>
+
+<rect x="540" y="324" width="224" height="60" rx="8" fill="#eff4ff" stroke="#2f6fdb" stroke-width="1.8"/>
+<circle cx="558" cy="346" r="6" fill="#2f6fdb"/>
+<text x="572" y="343" fill="#173a86" font-size="13.5" font-weight="800">feature loop</text>
+<text x="572" y="358" fill="#3f5a8a" font-size="10.5" font-family="ui-monospace,Menlo,monospace">write each vulnerability</text>
+<text x="572" y="374" fill="#3f5a8a" font-size="10.5" font-family="ui-monospace,Menlo,monospace">one at a time</text>
+<text x="756" y="338" fill="#7a95c8" font-size="9" font-weight="800" text-anchor="end" letter-spacing=".06em">AGENTS</text>
+
+<rect x="540" y="396" width="224" height="44" rx="8" fill="#ffffff" stroke="#cdd5e1"/>
+<circle cx="558" cy="418" r="6" fill="#4b63d6"/>
+<text x="572" y="415" fill="#1e2330" font-size="13.5" font-weight="700">sanity</text>
+<text x="572" y="430" fill="#7a8290" font-size="10.5" font-family="ui-monospace,Menlo,monospace">solution.md · manifest</text>
+<text x="756" y="410" fill="#9aa3b2" font-size="9" font-weight="800" text-anchor="end" letter-spacing=".06em">AGENT</text>
+
+<rect x="540" y="454" width="224" height="44" rx="8" fill="#fbfcfe" stroke="#b7c0d0" stroke-dasharray="5 3"/>
+<circle cx="558" cy="476" r="6" fill="#9aa3b2"/>
+<text x="572" y="473" fill="#1e2330" font-size="13.5" font-weight="700">image</text>
+<text x="572" y="488" fill="#8a93a3" font-size="10.5" font-family="ui-monospace,Menlo,monospace">build + push</text>
+<text x="756" y="468" fill="#9aa3b2" font-size="9" font-weight="800" text-anchor="end" letter-spacing=".06em">PYTHON</text>
+
+<!-- verify chips beside feature loop -->
+<rect x="784" y="332" width="140" height="28" rx="6" fill="#ffffff" stroke="#cdd5e1"/>
+<circle cx="798" cy="346" r="5" fill="#d0562e"/>
+<text x="810" y="350" fill="#1e2330" font-size="11.5" font-weight="700">exploit verifier</text>
+<rect x="784" y="366" width="140" height="28" rx="6" fill="#ffffff" stroke="#cdd5e1"/>
+<circle cx="798" cy="380" r="5" fill="#2fae5f"/>
+<text x="810" y="384" fill="#1e2330" font-size="11.5" font-weight="700">usability judge</text>
+<text x="784" y="414" fill="#2f6fdb" font-size="11" font-weight="700">↻ self-heal · retry</text>
+
+<!-- shared services -->
+<rect x="540" y="510" width="192" height="44" rx="8" fill="#f4f6fb" stroke="#cdd5e1"/>
+<circle cx="558" cy="532" r="6" fill="#6b52c0"/>
+<text x="572" y="528" fill="#1e2330" font-size="12.5" font-weight="700">Claude Agent SDK</text>
+<text x="572" y="544" fill="#7a8290" font-size="10" font-family="ui-monospace,Menlo,monospace">fresh session per stage</text>
+
+<rect x="740" y="510" width="192" height="44" rx="8" fill="#f4f6fb" stroke="#cdd5e1"/>
+<circle cx="758" cy="532" r="6" fill="#2b78c2"/>
+<text x="772" y="528" fill="#1e2330" font-size="12.5" font-weight="700">Verifier · Docker</text>
+<text x="772" y="544" fill="#7a8290" font-size="10" font-family="ui-monospace,Menlo,monospace">owns every build &amp; run</text>
+
+<!-- ============ LIVE LABS group ============ -->
+<rect x="980" y="300" width="200" height="228" rx="12" fill="#2fae5f" fill-opacity="0.04" stroke="#5cc487" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="992" y="290" width="98" height="18" fill="#ffffff"/>
+<text x="994" y="304" fill="#218a49" font-size="12" font-weight="800" letter-spacing=".12em">LIVE LABS</text>
+
+<rect x="996" y="324" width="168" height="94" rx="8" fill="#ffffff" stroke="#8fd4aa"/>
+<circle cx="1014" cy="348" r="6" fill="#2fae5f"/>
+<text x="1028" y="352" fill="#1e2330" font-size="13" font-weight="700">lab container</text>
+<rect x="1112" y="338" width="44" height="18" rx="9" fill="#2fae5f" fill-opacity=".12"/>
+<text x="1134" y="351" fill="#218a49" font-size="9" font-weight="800" text-anchor="middle">● LIVE</text>
+<text x="1006" y="380" fill="#2b78c2" font-size="10.5" font-family="ui-monospace,Menlo,monospace">owasp-top-10-a3f9</text>
+<text x="1006" y="394" fill="#2b78c2" font-size="10.5" font-family="ui-monospace,Menlo,monospace">.arena.run</text>
+<text x="1006" y="410" fill="#7a8290" font-size="10">isolated · seeded · exploitable</text>
+
+<rect x="996" y="438" width="168" height="72" rx="8" fill="#ffffff" stroke="#cdd5e1"/>
+<circle cx="1014" cy="464" r="7" fill="#e0902b"/>
+<text x="1030" y="460" fill="#1e2330" font-size="13.5" font-weight="700">You attack it</text>
+<text x="1030" y="477" fill="#7a8290" font-size="10.5" font-family="ui-monospace,Menlo,monospace">browser or</text>
+<text x="1030" y="491" fill="#7a8290" font-size="10.5" font-family="ui-monospace,Menlo,monospace">your own tools</text>
+
+<text x="600" y="726" fill="#9aa3b2" font-size="11" text-anchor="middle">Every lab runs as its own isolated Docker container.</text>
+</svg>

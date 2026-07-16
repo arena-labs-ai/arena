@@ -1,0 +1,44 @@
+{
+  "name": "arena-platform",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.26.2",
+  "engines": {
+    "node": ">=24",
+    "pnpm": ">=10"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @arena/web dev:demo",
+    "dev:demo": "pnpm --filter @arena/web dev:demo",
+    "build": "pnpm --filter @arena/api build && pnpm --filter @arena/web build",
+    "lint": "pnpm --filter @arena/api lint && pnpm --filter @arena/web lint",
+    "lint:fix": "pnpm --filter @arena/api lint -- --fix && pnpm --filter @arena/web lint -- --fix",
+    "typecheck": "pnpm --filter @arena/api typecheck && pnpm --filter @arena/api build && pnpm --filter @arena/web typecheck",
+    "test": "pnpm --filter @arena/api build && pnpm --filter @arena/api test && pnpm --filter @arena/web test",
+    "db:studio": "pnpm --filter @arena/api db:studio",
+    "format": "prettier --write --ignore-path ../.prettierignore .",
+    "format:check": "prettier --check --ignore-path ../.prettierignore .",
+    "check": "pnpm lint && pnpm typecheck && pnpm format:check",
+    "compose:up": "docker compose up -d",
+    "compose:down": "docker compose down",
+    "compose:logs": "docker compose logs -f"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.18.0",
+    "@types/node": "^22.10.0",
+    "eslint": "^9.18.0",
+    "eslint-import-resolver-typescript": "^3.7.0",
+    "eslint-plugin-import-x": "^4.6.0",
+    "globals": "^15.14.0",
+    "nx": "^21.0.0",
+    "prettier": "^3.4.2",
+    "typescript": "^5.7.3",
+    "typescript-eslint": "^8.21.0"
+  },
+  "pnpm": {
+    "overrides": {
+      "vite": "^6.4.2"
+    }
+  }
+}

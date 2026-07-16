@@ -1,0 +1,16 @@
+id: fallback
+kind: exploit
+capability: generic
+level: L1
+title: Generic vulnerable feature
+summary: >
+  Fallback used when a vuln token has no authored capability scenario yet. The
+  feature writer designs the vuln to fit the planned feature and writes the
+  exploit script that proves it.
+technique: >
+  Implement the declared feature.vuln naturally inside a route that makes sense
+  for the app theme. No hint comments, no feature whose only purpose is hosting
+  the bug. Wire it into the UI so a real user could reach it.
+requires:
+  resources: []
+  framework: any

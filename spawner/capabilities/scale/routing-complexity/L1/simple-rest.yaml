@@ -1,0 +1,8 @@
+id: simple-rest
+kind: lab-wide
+capability: routing-complexity
+level: L1
+title: Simple REST
+summary: >
+  Straightforward REST routing. Lab-wide.
+enable: true

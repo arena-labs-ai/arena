@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>App</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav>
+    <a id="brand" class="brand" href="/">App</a>
+    <!--
+      Feature nav links are built dynamically by app.js from the feature
+      manifest (sorted by slot then label) and inserted into #nav-links.
+      Do NOT hand-author <button class="nav-link"> here — add a feature module
+      under features/ instead (see features/.gitkeep and app.js for the contract).
+    -->
+    <span id="nav-links" style="display:flex;gap:1.5rem;align-items:center"></span>
+    <span id="nav-user" style="display:none;margin-left:auto;font-size:.85rem;color:var(--on-brand-muted)"></span>
+    <button id="btn-logout" style="display:none;background:none;border:1px solid var(--on-brand-muted);color:var(--on-brand-muted);padding:.25rem .75rem;border-radius:4px;cursor:pointer;font-size:.85rem">Sign out</button>
+  </nav>
+
+  <!-- Login view -->
+  <div id="view-login" class="container" style="display:none">
+    <div class="card" style="max-width:400px;margin:4rem auto">
+      <h2 style="margin-bottom:1.5rem;font-size:1.25rem">Sign in</h2>
+      <div id="login-error" class="alert alert-error" style="display:none"></div>
+      <div class="form-group">
+        <label for="username">Username</label>
+        <input id="username" type="text" autocomplete="username">
+      </div>
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input id="password" type="password" autocomplete="current-password">
+      </div>
+      <button class="btn" id="btn-login" style="width:100%">Sign in</button>
+    </div>
+  </div>
+
+  <!-- Main view (shown when logged in) -->
+  <div id="view-main" class="container" style="display:none">
+    <div id="welcome" class="card">
+      <p>Welcome, <strong id="user-label"></strong></p>
+    </div>
+    <!--
+      Each feature's view is rendered by app.js into its own child <section>
+      of #feature-views. Features are auto-discovered via features/manifest.json
+      and dynamic import — no edits to this file are needed to add a feature.
+    -->
+    <div id="feature-views"></div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

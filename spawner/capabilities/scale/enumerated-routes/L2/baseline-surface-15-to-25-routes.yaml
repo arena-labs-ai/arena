@@ -1,0 +1,8 @@
+id: baseline-surface-15-to-25-routes
+kind: lab-wide
+capability: enumerated-routes
+level: L2
+title: Baseline surface 15 to 25 routes
+summary: >
+  Roughly 15 to 25 endpoints. Lab-wide: sets the app size.
+enable: true

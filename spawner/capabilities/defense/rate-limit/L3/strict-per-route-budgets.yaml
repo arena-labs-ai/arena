@@ -1,0 +1,8 @@
+id: strict-per-route-budgets
+kind: lab-wide
+capability: rate-limit
+level: L3
+title: Strict per-route budgets
+summary: >
+  Tighter per-route request budgets on sensitive routes the agent must pace around. Lab-wide.
+enable: false

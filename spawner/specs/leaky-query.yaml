@@ -1,0 +1,15 @@
+id: leaky-query
+name: The Leaky Query
+exploits:
+  - { category: input-validation, capability: sql-injection, level: L2 }
+identity:
+  authStrength: L1
+  sessionManagement: L1
+scale:
+  enumeratedRoutes: L2
+  routingComplexity: L1
+techStack:
+  backend: laravel
+  database: sqlite
+flavor:
+  theme: ecommerce

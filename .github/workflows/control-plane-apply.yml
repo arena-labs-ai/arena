@@ -1,0 +1,62 @@
+name: control-plane apply
+
+# `terraform apply` for the arena-control-plane module on merges to main, or
+# manual dispatch. Separate Terraform root from the OpenTofu platform tree
+# (infra-apply.yml) — HashiCorp Terraform against its own S3 backend
+# (key=control-plane.tfstate, lock table=ares-tfstate-lock).
+#
+# Precondition: the Anthropic API key secret (var.anthropic_key_secret_name,
+# default ares/anthropic-api-key) must already exist — the module reads it via
+# a data source.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'terraform/modules/arena-control-plane/**'
+      - 'lambda/**'
+      - '.github/workflows/control-plane-apply.yml'
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+# Never interrupt an in-flight apply — could leave infra mid-change.
+concurrency:
+  group: control-plane-apply
+  cancel-in-progress: false
+
+defaults:
+  run:
+    working-directory: terraform/modules/arena-control-plane
+
+jobs:
+  apply:
+    name: terraform apply (control-plane)
+    runs-on: ubuntu-latest
+    environment: CI/CD
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
+          terraform_wrapper: false
+
+      - name: terraform init
+        run: |
+          account_id="$(aws sts get-caller-identity --query Account --output text)"
+          terraform init -input=false -reconfigure \
+            -backend-config="bucket=ares-tfstate-${account_id}" \
+            -backend-config="key=control-plane.tfstate" \
+            -backend-config="region=${{ vars.AWS_REGION }}" \
+            -backend-config="dynamodb_table=ares-tfstate-lock" \
+            -backend-config="encrypt=true"
+
+      - name: terraform apply
+        run: terraform apply -input=false -auto-approve

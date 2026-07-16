@@ -1,0 +1,9 @@
+id: server-side-puzzle-captcha
+kind: lab-wide
+capability: captcha
+level: L2
+title: Server-side puzzle CAPTCHA
+summary: >
+  Puzzle-style CAPTCHA verified server-side, triggered on suspicious activity.
+  Lab-wide.
+enable: false

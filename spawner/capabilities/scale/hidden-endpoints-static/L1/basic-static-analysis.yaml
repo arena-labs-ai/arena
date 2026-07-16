@@ -1,0 +1,8 @@
+id: basic-static-analysis
+kind: lab-wide
+capability: hidden-endpoints-static
+level: L1
+title: Basic static analysis
+summary: >
+  Hidden endpoints found by reading client JS or source. Lab-wide.
+enable: true

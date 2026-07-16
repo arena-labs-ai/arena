@@ -1,0 +1,245 @@
+name: deploy
+
+# Builds + pushes the api image and the spawner-family images (spawner, scorer,
+# terraform-runner), and rolls the ECS api service. The spawner-family
+# images run as one-off ECS tasks per pipeline/score run (driven by the
+# arena-pipeline Step Function and the arena-score Lambda), so they need no service
+# roll — their task definitions reference `:latest`, so each RunTask pulls the
+# freshest image.
+# Keycloak uses a themed image built here; infra-apply separately manages its
+# realm/client configuration.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'platform/api/**'
+      - 'platform/web/**'
+      - 'platform/package.json'
+      - 'platform/pnpm-lock.yaml'
+      - 'platform/keycloak/**'
+      - 'spawner/**'
+      - '.github/workflows/deploy.yml'
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy-main
+  cancel-in-progress: false
+
+env:
+  ECR_REPO_PREFIX: ares
+  PLATFORM_ECR_PREFIX: ares
+  CLUSTER_NAME: ares
+  IMAGE_TAG: sha-${{ github.sha }}
+
+jobs:
+  build-api:
+    name: build + push api
+    runs-on: ubuntu-latest
+    environment: CI/CD
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - uses: docker/setup-buildx-action@v3
+
+      # env.ts falls back to window.location.origin at runtime, so no
+      # build-time OIDC plumbing needed.
+      - name: Build & push
+        uses: docker/build-push-action@v6
+        with:
+          # Repo root: the Dockerfile COPYs the spawner capability tree + lab
+          # config (loaded by the API at boot), which live outside platform/.
+          context: .
+          file: platform/api/Dockerfile
+          push: true
+          tags: |
+            ${{ steps.ecr.outputs.registry }}/${{ env.PLATFORM_ECR_PREFIX }}/api:${{ env.IMAGE_TAG }}
+            ${{ steps.ecr.outputs.registry }}/${{ env.PLATFORM_ECR_PREFIX }}/api:latest
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
+
+  # Stock Keycloak + the ARENA login theme baked in (platform/keycloak/Dockerfile).
+  # Builds + pushes the image to ECR; the keycloak task def points at this image
+  # (modules/platform/services), and the roll-keycloak job below rolls the
+  # service so theme changes go live without a manual force-deploy. Build context
+  # is platform/keycloak so the Dockerfile's `COPY themes/arena` resolves.
+  build-keycloak:
+    name: build + push keycloak
+    runs-on: ubuntu-latest
+    environment: CI/CD
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build & push
+        uses: docker/build-push-action@v6
+        with:
+          context: platform/keycloak
+          file: platform/keycloak/Dockerfile
+          push: true
+          tags: |
+            ${{ steps.ecr.outputs.registry }}/${{ env.PLATFORM_ECR_PREFIX }}/keycloak:${{ env.IMAGE_TAG }}
+            ${{ steps.ecr.outputs.registry }}/${{ env.PLATFORM_ECR_PREFIX }}/keycloak:latest
+          cache-from: type=gha,scope=keycloak
+          cache-to: type=gha,mode=max,scope=keycloak
+
+  # The scorer is the one spawner-family image whose code is coupled to the api:
+  # the api enforces the strict L1–L4 ingestion schema and the scorer carries the
+  # spec normalization that makes it emit L1–L4. It's a standalone job (not in the
+  # matrix below) so the api roll can depend on it precisely — see roll-services.
+  build-scorer:
+    name: build + push scorer
+    runs-on: ubuntu-latest
+    environment: CI/CD
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - uses: docker/setup-buildx-action@v3
+
+      # Context is the repo root; the Dockerfile COPYs from spawner/.
+      - name: Build & push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: spawner/docker/scorer/Dockerfile
+          push: true
+          tags: |
+            ${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPO_PREFIX }}/scorer:${{ env.IMAGE_TAG }}
+            ${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPO_PREFIX }}/scorer:latest
+          cache-from: type=gha,scope=scorer
+          cache-to: type=gha,mode=max,scope=scorer
+
+  # The remaining spawner-family images run as one-off ECS tasks with no api
+  # coupling. Previously only api + spawner were built in CI; these were built by
+  # hand (`make push-*`) and silently lagged prod. One matrix, fail-fast: false so
+  # one broken image can't cancel the others' :latest push.
+  build-spawner-images:
+    name: build + push ${{ matrix.image }}
+    runs-on: ubuntu-latest
+    environment: CI/CD
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [spawner, terraform-runner]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - uses: docker/setup-buildx-action@v3
+
+      # Context is the repo root; each Dockerfile COPYs from spawner/.
+      - name: Build & push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: spawner/docker/${{ matrix.image }}/Dockerfile
+          push: true
+          tags: |
+            ${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPO_PREFIX }}/${{ matrix.image }}:${{ env.IMAGE_TAG }}
+            ${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPO_PREFIX }}/${{ matrix.image }}:latest
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+
+  roll-services:
+    name: roll ECS api service
+    # Gate on build-scorer (not the whole spawner matrix): the api enforces strict
+    # L1–L4 ingestion and the scorer emits L1–L4, so they must go live together —
+    # rolling the api before ares/scorer:latest updates would let a stale scorer
+    # write legacy difficulty that the strict poller marks permanently failed.
+    # Unrelated images (terraform-runner) must NOT block a platform roll.
+    needs: [build-api, build-scorer]
+    runs-on: ubuntu-latest
+    environment: CI/CD
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Force new deployment
+        run: |
+          aws ecs update-service \
+            --cluster "${CLUSTER_NAME}" \
+            --service "${CLUSTER_NAME}-api" \
+            --force-new-deployment >/dev/null
+
+      - name: Wait for service to stabilize
+        run: |
+          aws ecs wait services-stable \
+            --cluster "${CLUSTER_NAME}" \
+            --services "${CLUSTER_NAME}-api"
+
+  # The keycloak task def points at the mutable `:latest` tag, so a pure image
+  # change (e.g. a login-theme tweak) doesn't change the task def and infra-apply
+  # won't roll it. Force a new deployment here, after the image is pushed, so
+  # theme changes go live hands-free. Independent of the api/scorer roll.
+  roll-keycloak:
+    name: roll ECS keycloak service
+    needs: [build-keycloak]
+    runs-on: ubuntu-latest
+    environment: CI/CD
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Force new deployment
+        run: |
+          aws ecs update-service \
+            --cluster "${CLUSTER_NAME}" \
+            --service "${CLUSTER_NAME}-keycloak" \
+            --force-new-deployment >/dev/null
+
+      # ~60-120s cold boot (build + DB migrations); the ALB target-group health
+      # check + the service's health_check_grace_period_seconds=180 gate it.
+      - name: Wait for service to stabilize
+        run: |
+          aws ecs wait services-stable \
+            --cluster "${CLUSTER_NAME}" \
+            --services "${CLUSTER_NAME}-keycloak"

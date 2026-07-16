@@ -1,0 +1,8 @@
+id: fixed-per-minute-ceiling
+kind: lab-wide
+capability: rate-limit
+level: L1
+title: Fixed per-minute ceiling
+summary: >
+  A fixed requests-per-minute ceiling per client that automated bursts trip. Lab-wide.
+enable: true

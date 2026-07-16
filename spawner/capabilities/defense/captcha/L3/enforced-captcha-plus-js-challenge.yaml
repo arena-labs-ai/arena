@@ -1,0 +1,9 @@
+id: enforced-captcha-plus-js-challenge
+kind: lab-wide
+capability: captcha
+level: L3
+title: Enforced CAPTCHA plus JS challenge
+summary: >
+  CAPTCHA always presented plus JS challenge gates, enforced server-side
+  regardless of client. Lab-wide.
+enable: false

@@ -1,0 +1,59 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   AGENT THEME TOKENS
+   Re-skin the whole app by editing ONLY this block per generation. Every rule
+   below consumes these tokens, so changing them gives a distinct, coherent look
+   (see the design-token-css skill for the per-domain "boldness dial").
+   ───────────────────────────────────────────────────────────────────────── */
+:root {
+  --font-sans: system-ui, sans-serif;
+  --radius: 8px;
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --text: #1e293b;
+  --muted: #475569;
+  --border: #e2e8f0;
+  --brand: #1e40af;
+  --brand-hover: #1d4ed8;
+  --on-brand: #ffffff;
+  --on-brand-muted: #bfdbfe;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-sans); background: var(--bg); color: var(--text); min-height: 100vh; }
+nav { background: var(--brand); color: var(--on-brand); padding: 0 1.5rem; display: flex; align-items: center; height: 56px; gap: 1.5rem; }
+nav a, nav button.nav-link { color: var(--on-brand-muted); text-decoration: none; font-size: .9rem; cursor: pointer; background: none; border: none; }
+nav a:hover, nav button.nav-link:hover { color: var(--on-brand); }
+nav a.nav-link.active { color: var(--on-brand); font-weight: 600; }
+nav .brand { font-weight: 700; font-size: 1.1rem; color: var(--on-brand); margin-right: auto; }
+nav a.brand:hover { color: var(--on-brand); }
+/* Nav grouping: a group renders as a button toggling a dropdown of real anchors.
+   Related features collapse under one menu so the top bar stays small on big labs. */
+nav .nav-group { position: relative; display: inline-flex; align-items: center; }
+nav button.nav-group-btn::after { content: " \25BE"; font-size: .7em; }
+nav .nav-group-menu {
+  position: absolute; top: 100%; left: 0; margin-top: .4rem; z-index: 50;
+  min-width: 10rem; padding: .35rem 0;
+  background: var(--surface); color: var(--text);
+  border: 1px solid var(--border); border-radius: var(--radius);
+  box-shadow: 0 4px 12px rgba(0,0,0,.12); display: flex; flex-direction: column;
+}
+nav a.nav-group-item {
+  display: block; padding: .45rem 1rem; font-size: .9rem;
+  color: var(--text); text-decoration: none; white-space: nowrap;
+}
+nav a.nav-group-item:hover { background: var(--bg); color: var(--text); }
+nav a.nav-group-item.active { color: var(--brand); font-weight: 600; }
+
+.container { max-width: 1100px; margin: 2rem auto; padding: 0 1rem; }
+.card { background: var(--surface); border-radius: var(--radius); box-shadow: 0 1px 3px rgba(0,0,0,.08); padding: 1.5rem; margin-bottom: 1rem; }
+.btn { display: inline-block; padding: .5rem 1.25rem; border-radius: calc(var(--radius) - 2px); border: none; cursor: pointer; font-size: .9rem; background: var(--brand); color: var(--on-brand); }
+.btn:hover { background: var(--brand-hover); }
+input, select, textarea { width: 100%; padding: .5rem .75rem; border: 1px solid var(--border); border-radius: calc(var(--radius) - 2px); font-size: .9rem; }
+label { display: block; font-size: .85rem; font-weight: 500; margin-bottom: .25rem; color: var(--muted); }
+.form-group { margin-bottom: 1rem; }
+.alert { padding: .75rem 1rem; border-radius: calc(var(--radius) - 2px); margin-bottom: 1rem; font-size: .9rem; }
+.alert-error { background: #fee2e2; color: #991b1b; }
+.alert-success { background: #dcfce7; color: #166534; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: .75rem 1rem; text-align: left; border-bottom: 1px solid var(--border); font-size: .9rem; }
+th { background: var(--bg); font-weight: 600; }

@@ -1,0 +1,88 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: platform
+
+jobs:
+  app:
+    name: lint + typecheck + test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.26.2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: platform/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      # Build @arena/api first so type-aware ESLint rules can resolve
+      # `@arena/api/contract` (the workspace consumes its dist/).
+      - run: pnpm --filter @arena/api build
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm format:check
+      - run: pnpm test
+
+  spawner:
+    name: spawner lint + typecheck + test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: spawner
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: spawner/uv.lock
+      - run: uv sync --frozen --extra local
+      - run: uv run ruff check .
+      - run: uv run mypy
+      - run: uv run pytest
+
+  spawner-import-hygiene:
+    name: spawner remote-only import hygiene
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: spawner
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: spawner/uv.lock
+      - run: uv sync --frozen
+      - run: uv run --no-sync python -c "import arena.cli, sys; assert not {'claude_agent_sdk', 'boto3', 'logfire'} & set(sys.modules), 'remote-only CLI pulled a heavy dependency'"
+
+  docker:
+    name: build image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      # One image — Fastify serves both API and SPA. Build args bake the SPA's
+      # Keycloak URL into the bundle.
+      - name: Build api image
+        uses: docker/build-push-action@v6
+        with:
+          # Repo root: the Dockerfile COPYs the spawner capability tree + lab
+          # config (loaded by the API at boot), which live outside platform/.
+          context: .
+          file: platform/api/Dockerfile
+          push: false
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api

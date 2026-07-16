@@ -1,0 +1,37 @@
+module: arena-api-ssr
+description: >
+  Two Docker containers — backend (API at /api/...) and frontend (SSR node server).
+  Both run as separate ECS services or EC2 docker-compose services.
+  API Gateway routes / → frontend container, /api → backend container.
+
+inputs:
+  challenge_id:
+    type: string
+    description: Unique challenge identifier, used for resource naming and tagging.
+  backend_image_tag:
+    type: string
+    description: Backend Docker image tag (e.g. "arena/app-backend:abc1234").
+  backend_port:
+    type: int
+    description: Port the backend container listens on.
+  frontend_image_tag:
+    type: string
+    description: Frontend Docker image tag (e.g. "arena/app-frontend:abc1234").
+  frontend_port:
+    type: int
+    description: Port the frontend SSR container listens on (typically 3000).
+  credentials:
+    type: list
+    description: >
+      List of {role, username, password} objects. Echoed in outputs
+      and optionally stored in Secrets Manager.
+
+outputs:
+  instance_url:
+    type: string
+    description: >
+      API Gateway URL — the single public entry point for the challenge.
+      / routes to the frontend SSR container; /api routes to the backend.
+  demo_credentials:
+    type: list
+    description: Echoed credentials list for operator use.
