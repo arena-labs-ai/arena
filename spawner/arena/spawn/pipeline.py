@@ -21,11 +21,12 @@ import asyncio
 import logging
 import math
 import subprocess
+import sys
 from pathlib import Path
 
 from .. import config as cfg
 from .. import verify as verifier
-from ..budget import SpawnMeta
+from ..budget import RUN_METRICS_FILE, SpawnMeta
 from ..build_ledger import BuildLedger
 from ..feature_contract import FeatureContract, FeatureContracts
 from ..manifest import Manifest
@@ -155,7 +156,17 @@ async def spawn(
             _set_pipeline_span_attributes(span, meta=meta, outcome=outcome)
             return manifest
     finally:
-        meta.write_run_metrics(workdir, outcome=outcome, failure_detail=failure_detail)
+        escaped = sys.exception()
+        if outcome == "aborted" and escaped is not None:
+            failure_detail = f"{type(escaped).__name__}: {str(escaped)[:500]}"
+        try:
+            meta.write_run_metrics(
+                workdir, outcome=outcome, failure_detail=failure_detail
+            )
+        except OSError:
+            logger.error(
+                "failed to write %s in %s", RUN_METRICS_FILE, workdir, exc_info=True
+            )
         prune_run_support_trees(run_root)
 
 

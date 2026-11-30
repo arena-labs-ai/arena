@@ -45,20 +45,20 @@ Features that come back with feedback are fixed by **resuming their own author s
 
 ### Run metrics (`work/run_metrics.json`)
 
-`spawn()` writes `work/run_metrics.json` in its `finally`, so **every** run leaves one — success, `SpawnError`, or anything else (outcome `aborted`). The schema is `budget.RunMetrics` (Pydantic, `schema_version: 1`):
+`spawn()` writes `work/run_metrics.json` in its `finally`, so **every** run leaves one — success, `SpawnError`, or anything else (outcome `aborted`). A failed write (`OSError`) is logged at error level and never replaces the run's own exception or skips the support-tree prune. The schema is `budget.RunMetrics` (Pydantic, `schema_version: 1`):
 
 | Field | Meaning |
 | --- | --- |
 | `schema_version` | `1`; bump on a breaking change |
 | `outcome` | `ok`, the `SpawnReason` code, or `aborted` (escaped without a `SpawnError`, e.g. cancellation) |
-| `failure_detail` | `SpawnError.detail` (internal diagnostics, not user copy), else null |
+| `failure_detail` | `SpawnError.detail` (internal diagnostics, not user copy); for `aborted`, `<ExceptionType>: <message>` (truncated); else null |
 | `pipeline_wall_clock_ms` | real elapsed time from `SpawnMeta` creation to the write |
 | `total_duration_ms` | sum of stage durations — over-counts parallel stages; kept because the platform may read it |
 | `total_cost_usd`, `total_turns`, `cost_usd_by_role` | stage totals; roles below |
 | `features`, `validation_rounds`, `fix_sessions` | plan size, validation rounds run, fix author sessions started |
-| `first_pass_validation_rate` | features passing round 0 ÷ features (null if no round ran) |
+| `first_pass_validation_rate` | features passing round 0 ÷ features (null unless round 0 completed) |
 | `phases[]` | `{name, started_ms, duration_ms, completed}` for `planner`, `skeleton`, `feature_planner`, `authoring`, `validation_round_<n>`, `fix_batch_<n>`, `sanity`, `image`. `image` nests inside `sanity`; `started_ms` is relative to pipeline start |
-| `rounds[]` | per validation round: `checked` (usability-judged), `passed_usability`, `exploit_checked`, `passed_exploit`, `failed` (features with feedback, incl. author timeouts), `sent_to_fix`. A build or auth-gate failure leaves the check counts at 0 |
+| `rounds[]` | per validation round: `checked` (usability-judged), `passed_usability`, `exploit_checked`, `passed_exploit`, `failed` (features with feedback, incl. author timeouts; null until the round completes), `sent_to_fix`. A build or auth-gate failure leaves the check counts at 0 |
 | `stages[]` | every `StageRecord`: `stage`, `role`, `turns`, `cost_usd`, `duration_ms`, `outcome`, `note`, and `input_tokens` / `output_tokens` / `cache_read_input_tokens` / `cache_creation_input_tokens` when the SDK's `ResultMessage.usage` reports them |
 
 Stage roles come from the stage name's first `:` segment (`budget.role_for_stage`): `planner`, `feature_planner` → `design`; `skeleton`, `feature:*`, `supporting:*` (author and fix) → `implement`; `usability:*`, `exploit:*`, `sanity` → `verify`.

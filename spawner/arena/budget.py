@@ -61,7 +61,8 @@ class ValidationRound(BaseModel):
     passed_usability: int = 0
     exploit_checked: int = 0
     passed_exploit: int = 0
-    failed: int = 0
+    # None until the round completes, so an aborted round never reads as a pass.
+    failed: int | None = None
     sent_to_fix: int = 0
 
 
@@ -140,9 +141,10 @@ class SpawnMeta:
         }
 
     def run_metrics(self, *, outcome: str, failure_detail: str | None = None) -> RunMetrics:
+        round_zero_failed = self.rounds[0].failed if self.rounds else None
         first_pass_rate = (
-            (self.features - self.rounds[0].failed) / self.features
-            if self.rounds and self.features
+            (self.features - round_zero_failed) / self.features
+            if round_zero_failed is not None and self.features
             else None
         )
         return RunMetrics(

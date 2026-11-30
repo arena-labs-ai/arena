@@ -286,3 +286,88 @@ def test_failed_stage_records_known_cost_and_tokens(monkeypatch, tmp_path) -> No
     assert (record.input_tokens, record.output_tokens) == (100, 20)
     assert record.cache_read_input_tokens == 5
     assert record.cache_creation_input_tokens is None
+
+
+def test_metrics_write_failure_keeps_spawn_error_and_prunes(
+    monkeypatch, spawn_seams: Path, tmp_path: Path
+) -> None:
+    spec = Spec.from_yaml(_SPEC_PATH)
+    pruned: list[Path] = []
+
+    async def _planner(_spec, *_a, **_k) -> Plan:
+        return Plan(spec_id=_spec.id, app_theme="test", pages=[], features=[])
+
+    async def _skeleton(_spec, _plan, workdir: Path, *_a, **_k) -> None:
+        raise SpawnError(SpawnReason.SKELETON_FAILED, workdir=workdir)
+
+    def _write_fails(*_a, **_k) -> None:
+        raise OSError("disk full")
+
+    monkeypatch.setattr(pipeline_mod, "run_planner", _planner)
+    monkeypatch.setattr(pipeline_mod, "run_skeleton", _skeleton)
+    monkeypatch.setattr(SpawnMeta, "write_run_metrics", _write_fails)
+    monkeypatch.setattr(pipeline_mod, "prune_run_support_trees", pruned.append)
+
+    with pytest.raises(SpawnError) as exc:
+        asyncio.run(pipeline_mod.spawn(spec))
+
+    assert exc.value.reason is SpawnReason.SKELETON_FAILED
+    assert pruned == [tmp_path]
+
+
+def test_unexpected_error_records_its_type_in_failure_detail(
+    monkeypatch, spawn_seams: Path
+) -> None:
+    spec = Spec.from_yaml(_SPEC_PATH)
+
+    async def _planner(*_a, **_k) -> Plan:
+        raise RuntimeError("docker gone")
+
+    monkeypatch.setattr(pipeline_mod, "run_planner", _planner)
+
+    with pytest.raises(RuntimeError):
+        asyncio.run(pipeline_mod.spawn(spec))
+
+    metrics = _read_metrics(spawn_seams)
+    assert metrics.outcome == "aborted"
+    assert metrics.failure_detail == "RuntimeError: docker gone"
+
+
+def test_round_zero_that_raises_has_no_first_pass_rate(
+    monkeypatch, seams, tmp_path
+) -> None:
+    plan, contracts = feature_plan([("a", True), ("b", True)])
+
+    async def _author(*_a, **_k) -> str:
+        return "sid"
+
+    def _build_crashes(*_a):
+        raise RuntimeError("daemon gone")
+
+    seams(
+        author_feature=_author,
+        author_supporting=_author,
+        validate=pipeline_mod._validate_round,
+    )
+    monkeypatch.setattr(pipeline_mod.verifier, "build_and_run", _build_crashes)
+    meta = SpawnMeta()
+
+    with pytest.raises(RuntimeError):
+        asyncio.run(
+            pipeline_mod._author_and_validate_features(
+                SimpleNamespace(
+                    id="spec1", identity=SimpleNamespace(auth_strength=None)
+                ),
+                plan,
+                contracts,
+                tmp_path,
+                SimpleNamespace(),
+                meta,
+                image_tag="tag",
+            )
+        )
+
+    metrics = meta.run_metrics(outcome="aborted")
+    assert metrics.validation_rounds == 1
+    assert metrics.rounds[0].failed is None
+    assert metrics.first_pass_validation_rate is None
