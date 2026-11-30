@@ -47,7 +47,16 @@ def fix_loop(seams, tmp_path):
         )
 
         async def _validate(
-            spec, _plan, workdir, sink, meta, *, image_tag, dirty, skip=frozenset()
+            spec,
+            _plan,
+            workdir,
+            sink,
+            meta,
+            *,
+            image_tag,
+            dirty,
+            skip=frozenset(),
+            **_kw,
         ):
             return validate(skip, fixes)
 
@@ -116,20 +125,33 @@ def test_global_cap_bounds_total_fixups(fix_loop, monkeypatch):
 def test_unverified_final_round_fix_counts_as_failed(fix_loop, monkeypatch):
     """`regressor` passes until the final round then regresses, so its one fix there
     is never re-validated. An unverified fix can't count as passing — it fails
-    alongside `keeper`, which drove the loop to the last round."""
-    monkeypatch.setattr(cfg, "FEATURE_MAX_RETRIES", 3)  # max_rounds == 3
+    alongside `keeper` and `late`, which drove the loop to the last round."""
+    monkeypatch.setattr(cfg, "FEATURE_MAX_RETRIES", 1)  # last round index == 3
     monkeypatch.setattr(cfg, "GLOBAL_RETRY_RATIO", 5.0)  # don't let the global cap bind
 
     rounds = itertools.count()
+    broken_by_round = {
+        0: {"keeper"},
+        1: {"keeper", "late"},
+        2: {"late"},
+        3: {"regressor"},
+    }
 
     def validate(skip, fixes):
-        broken = {"keeper"} | ({"regressor"} if next(rounds) == 3 else set())
+        broken = broken_by_round.get(next(rounds), set())
         return {name: "x" for name in broken if name not in skip}
 
     with pytest.raises(SpawnError) as excinfo:
-        fix_loop([("keeper", "sqli_classic"), ("regressor", "sqli_classic")], validate)
+        fix_loop(
+            [
+                ("keeper", "sqli_classic"),
+                ("late", "sqli_classic"),
+                ("regressor", "sqli_classic"),
+            ],
+            validate,
+        )
 
-    assert excinfo.value.detail == "keeper, regressor"
+    assert excinfo.value.detail == "keeper, late, regressor"
 
 
 def test_ships_degraded_lab_when_pass_ratio_met(fix_loop, monkeypatch):

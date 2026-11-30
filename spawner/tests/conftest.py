@@ -230,7 +230,16 @@ def run_loop(seams, tmp_path):
             return authors.run(feature, resume, stage_name, prior_diff)
 
         async def _fake_validate(
-            spec, plan, workdir, sink, meta, *, image_tag, dirty, skip
+            spec,
+            plan,
+            workdir,
+            sink,
+            meta,
+            *,
+            image_tag,
+            dirty,
+            skip,
+            exploit_only=False,
         ):
             return feedback_for(set(dirty))
 

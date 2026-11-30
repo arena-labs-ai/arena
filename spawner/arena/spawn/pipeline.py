@@ -169,7 +169,10 @@ async def _author_and_validate_features(
     supporting features pass (the two gate independently — a lab is defined by its
     vulns). Features that come back with feedback are re-authored — warm (resuming
     their own session) or cold (after an author timeout) — then the round repeats
-    (rebuild → revalidate) until each feature's retry budget is exhausted.
+    (rebuild → revalidate only the re-authored features) until each feature's retry
+    budget is exhausted. If any fix happened, one final exploit-only pass re-checks
+    every live vuln feature against the final code, since a fix to one feature can
+    break another; a regression it finds goes back through the fix rounds above.
 
     Parallelism is safe because the feature planner allocated every route prefix,
     table, nav slot, and fragment path up front and disjoint (each author writes
@@ -319,6 +322,7 @@ async def _author_and_validate_features(
         retry_limits = {f.name: _retry_limit(f) for f in features}
         fix_counts = {name: 0 for name in retry_limits}
         max_rounds = max(retry_limits.values())
+        live_vulns = {f.name for f in features if f.vuln != "none"}
         # Never below the largest per-feature budget, so one feature can always
         # exhaust its own retries (a single vuln would otherwise be capped short).
         global_fix_cap = max(
@@ -329,12 +333,21 @@ async def _author_and_validate_features(
         # retires into `degraded_features` instead of aborting the loop, so it can't rob a
         # feature with a higher limit of a retry it still has coming.
         degraded_features: dict[str, str | None] = {}
-        for round_ in range(max_rounds + 1):
+        exploit_only = False
+        full_exploit_pass_done = False
+        # Room for the normal rounds, the one full exploit pass, and a regression it
+        # finds spending its own remaining retries.
+        for round_ in range(2 * max_rounds + 2):
             # The validator span is the parent of the concurrent usability/exploit
             # stages `_validate_round` gathers — contextvar propagation carries it
             # into those tasks.
             with phase_span(
-                "arena.validator", spec_id=spec.id, **{"arena.validator.round": round_}
+                "arena.validator",
+                spec_id=spec.id,
+                **{
+                    "arena.validator.round": round_,
+                    "arena.validator.exploit_only": exploit_only,
+                },
             ):
                 features_failing_validation = await _validate_round(
                     spec,
@@ -345,7 +358,9 @@ async def _author_and_validate_features(
                     image_tag=image_tag,
                     dirty=dirty | errored_features.keys(),
                     skip=frozenset(degraded_features) | errored_features.keys(),
+                    exploit_only=exploit_only,
                 )
+            full_exploit_pass_done |= exploit_only
             feedback: dict[str, str | None] = {
                 **errored_features,
                 **features_failing_validation,
@@ -356,8 +371,19 @@ async def _author_and_validate_features(
                     degraded_features[name] = diff
             fixable = {n: d for n, d in feedback.items() if n not in degraded_features}
             if not fixable:
-                break  # everyone left has either passed or exhausted its budget
+                live_vulns -= degraded_features.keys()
+                if (
+                    full_exploit_pass_done
+                    or not any(fix_counts.values())
+                    or not live_vulns
+                ):
+                    break  # everyone left has either passed or exhausted its budget
+                # A fix to one feature can break another: re-prove every live vuln once.
+                dirty = set(live_vulns)
+                exploit_only = True
+                continue
 
+            exploit_only = False
             dirty = set()
             errored_features = {}
             with phase_span(
@@ -440,6 +466,7 @@ async def _validate_round(
     image_tag: str,
     dirty: set[str],
     skip: frozenset[str] = frozenset(),
+    exploit_only: bool = False,
 ) -> dict[str, str]:
     """Build the whole app once and validate features against it. Returns
     `{feature.name: feedback}` for features that failed — empty when all pass. A
@@ -447,10 +474,11 @@ async def _validate_round(
     including errored ones awaiting a cold re-author) so they carry the build
     context into their next round; the container is always torn down.
 
-    Usability is gated on `dirty` minus `skip`: only changed, built features are
-    re-judged (round 0 passes all features as dirty, so it judges everything). The
-    exploit verifier then runs on every vuln feature not already flagged by
-    usability.
+    Both checks are gated on `dirty` minus `skip`: only changed, built features are
+    re-judged (round 0 passes all features as dirty, so it judges everything), so an
+    unchanged feature keeps the verdict it last passed with. The exploit verifier
+    runs on the dirty vuln features not already flagged by usability.
+    `exploit_only` skips usability judging — the final full exploit pass.
 
     `skip` holds features that have exhausted their retry budget (`degraded_features`)
     or errored during authoring and aren't built yet (`errored_features`). They're
@@ -520,7 +548,7 @@ async def _validate_round(
         to_judge = [
             feature
             for feature in plan.features
-            if feature.name in dirty and feature.name not in skip
+            if not exploit_only and feature.name in dirty and feature.name not in skip
         ]
         verdicts = await asyncio.gather(
             *(_judge(feature) for feature in to_judge),
@@ -535,14 +563,17 @@ async def _validate_round(
             if verdict is not None and not verdict.ok:
                 feedback[feature.name] = verdict.as_feedback()
 
-        # Phase 2: agentic exploit verifier on every vuln feature not already
+        # Phase 2: agentic exploit verifier on every dirty vuln feature not already
         # flagged by usability, concurrently against the shared lab (reusing each
         # feature's browser session). The verifier reproduces the vuln live, so a
         # skip is never a silent pass — see exploit_check.verify_exploit.
         exploit_targets = [
             f
             for f in plan.features
-            if f.vuln != "none" and f.name not in feedback and f.name not in skip
+            if f.vuln != "none"
+            and f.name in dirty
+            and f.name not in feedback
+            and f.name not in skip
         ]
         if exploit_targets:
             exploit_sem = asyncio.Semaphore(

@@ -202,7 +202,16 @@ def test_fix_round_errored_feature_blamed_in_next_round(run_loop, monkeypatch) -
     rounds = itertools.count()
 
     async def _recording_validate(
-        spec, plan, workdir, sink, meta, *, image_tag, dirty, skip
+        spec,
+        plan,
+        workdir,
+        sink,
+        meta,
+        *,
+        image_tag,
+        dirty,
+        skip,
+        exploit_only=False,
     ):
         seen.append((set(dirty), set(skip)))
         return {"search": "bad"} if next(rounds) == 0 else {}

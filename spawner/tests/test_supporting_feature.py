@@ -234,10 +234,10 @@ def test_authors_all_features_in_plan_order_then_validates(monkeypatch):
 
 def test_flagged_features_are_fixed_then_revalidated(monkeypatch):
     spec = _spec()
-    # Round 1 flags search; round 2 is clean.
+    # Round 1 flags search; round 2 is clean; then the one final full exploit pass.
     events = _patch_orchestrator(
         monkeypatch,
-        validate_rounds=[{"search": "exploit boom"}, {}],
+        validate_rounds=[{"search": "exploit boom"}, {}, {}],
     )
     plan = _mixed_plan(spec)
     asyncio.run(
@@ -253,7 +253,7 @@ def test_flagged_features_are_fixed_then_revalidated(monkeypatch):
     )
     assert events["author"] == ["catalog", "search", "profile"]  # all authored once
     assert events["fix"] == ["search"]  # only the flagged one fixed
-    assert events["rounds"] == 2
+    assert events["rounds"] == 3
 
 
 def test_exhausting_retries_raises_features_failed(monkeypatch):
@@ -264,7 +264,7 @@ def test_exhausting_retries_raises_features_failed(monkeypatch):
     # Always flags catalog → never clean → exhausts and raises.
     events = _patch_orchestrator(
         monkeypatch,
-        validate_rounds=[{"catalog": "broken"}, {"catalog": "broken"}],
+        validate_rounds=[{"catalog": "broken"}, {"catalog": "broken"}, {}],
     )
     plan = _mixed_plan(spec)
     with pytest.raises(SpawnError) as exc:
@@ -281,7 +281,7 @@ def test_exhausting_retries_raises_features_failed(monkeypatch):
         )
     assert exc.value.reason is SpawnReason.FEATURES_FAILED
     assert "catalog" in (exc.value.detail or "")
-    assert events["rounds"] == 2  # one initial + one retry round
+    assert events["rounds"] == 3  # initial + one retry round + final exploit pass
 
 
 def test_supporting_features_use_supporting_retry_budget(monkeypatch):
