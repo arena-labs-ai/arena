@@ -375,8 +375,6 @@ async def _author_and_validate_features(
             with phase_span(
                 "arena.writer", spec_id=spec.id, **{"arena.writer.phase": f"fix{round_}"}
             ):
-                # Fixes resume each feature's own session and stay inside its
-                # disjoint fragments, so they run concurrently like Phase A.
                 outcomes = await asyncio.gather(
                     *(
                         _author_one(
