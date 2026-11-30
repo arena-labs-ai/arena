@@ -1,0 +1,51 @@
+# Agent harness (`spawner/arena/harness/`)
+
+A small agent loop on [pydantic-ai](https://ai.pydantic.dev/) that runs one session with file and shell tools against any model pydantic-ai supports (OpenRouter included). It does not use the Claude Code CLI or `claude_agent_sdk`; keep it that way (do not import `arena.agent`, `arena.observability` or `arena.spawn` from it). Spawn stages are not wired to it yet.
+
+| Module | Role |
+| --- | --- |
+| `runner.py` | `run_session(...)` → `SessionResult`, plus `ModelPrice`, `SessionOutcome`, `SessionEvent` |
+| `tools.py` | The four tools, `ToolName`, the `TOOLS` registry, path confinement and output truncation |
+| `history.py` | `save_history` / `load_history`: message history as JSON (`ModelMessagesTypeAdapter`) |
+
+## Running a session
+
+```python
+result = await run_session(
+    model="openrouter:z-ai/glm-5.3-flash",   # or any pydantic-ai Model instance
+    system_prompt=..., user_prompt=...,
+    cwd=run_root, allowed_dirs=[run_root],
+    allowed_tools=[ToolName.READ_FILE],        # read-only; list(ToolName) for everything
+    max_turns=40,
+    price=ModelPrice(input_per_million=0.0356, output_per_million=0.0815, cached_input_per_million=0.03),
+    message_history=load_history(path),        # optional: continue a saved session
+    extra_env={"ARENA_WORKDIR": str(workdir)}, # merged over os.environ for bash
+    on_event=report_progress,                  # optional async callback
+)
+save_history(path, result.messages)
+```
+
+- **Outcome**: `ok` (the model answered), `max_turns` (it made `max_turns` model calls and still wanted more), or `error` (a pydantic-ai `AgentRunError`, e.g. an HTTP failure or repeated invalid tool arguments; the text is in `result.error`). Every outcome returns the full message history. On `max_turns` the last message is the unsent tool results, so passing the history back resumes cleanly.
+- **Turns** are model calls (`RunUsage.requests`), counted per `run_session` call.
+- **Cost** is computed from the caller's `ModelPrice`: uncached input at the input price, cache reads at the cached price (the input price when unset), output at the output price. The model registry supplies prices; the harness has no price table.
+- **Events**: `on_event` receives each `ModelResponse` and each `FunctionToolCallEvent` / `FunctionToolResultEvent` as they happen.
+- **Tracing**: `arena.observability.configure_observability()` calls `logfire.instrument_pydantic_ai()`, so sessions are traced when the process has configured Logfire, and sent only when `LOGFIRE_TOKEN` is set.
+
+## Tools
+
+| Tool | Behaviour |
+| --- | --- |
+| `read_file(path, offset=1, limit=2000)` | Numbered lines (`cat -n` style) |
+| `write_file(path, content)` | Creates parent directories, overwrites |
+| `edit_file(path, old, new, replace_all=False)` | Exact replacement; fails when `old` is missing or matches more than once without `replace_all` |
+| `bash(command, timeout_seconds=120)` | `bash -c` in `cwd` with the session env; stdout, `[stderr]` and `[exit code N]`; capped at 600 s; on timeout or cancellation the whole process group is killed |
+
+- Paths are resolved against `cwd` with symlinks followed, then must sit inside one of `allowed_dirs`. `bash` is not confined: it runs with the same trust as the CLI stages today.
+- Output over 30,000 characters keeps the head and tail with a `[... N characters truncated ...]` note.
+- A failure the model can act on is raised as `pydantic_ai.exceptions.ToolFailed`. pydantic-ai returns it to the model as a failed tool result (`ToolReturnPart.outcome == "failed"`), so the run continues. Never let `OSError` or other exceptions escape a tool; they abort the session.
+
+## Adding a tool
+
+1. Write an `async def` in `tools.py` taking `ctx: RunContext[ToolContext]` first, with typed arguments and a docstring with an `Args:` section (pydantic-ai builds the tool schema from both). Return a `str`; raise `ToolFailed` for errors. Confine any path argument with `confine_path`.
+2. Add a `ToolName` member and the `TOOLS` entry.
+3. Add tests to `spawner/tests/test_harness_tools.py` (use `call_tool`, which drives the tool through a scripted `FunctionModel`).

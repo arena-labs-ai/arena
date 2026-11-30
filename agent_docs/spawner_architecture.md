@@ -138,6 +138,7 @@ These are the spots most relevant to "make the business workflows realistic":
 | `arena/spawn/{usability,exploit_check}.py` | Deferred validators — agentic usability judge + exploit verifier; run within the feature loop against the shared lab, not standalone stages |
 | `arena/spawn/{scaffold,image}.py` | Python helpers (template copy / image build+push) — not agent stages |
 | `arena/agent.py` | SDK session + in-session validation/fixup loop |
+| `arena/harness/` | pydantic-ai session runner + tools, not yet used by stages (see `harness.md`) |
 | `arena/spec.py` | `Spec` model + all derived properties |
 | `arena/stacks.py` | Enum-typed stack registry (`STACKS`, `resolve_stack`) |
 | `arena/plan.py` | `Plan`/`PlanFeature` models + spec-coverage checks |

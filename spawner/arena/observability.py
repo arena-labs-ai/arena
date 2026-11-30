@@ -41,7 +41,7 @@ class SpanLike(Protocol):
 
 
 def configure_observability() -> None:
-    """Configure Logfire and instrument the Claude Agent SDK.
+    """Configure Logfire and instrument the Claude Agent SDK and pydantic-ai (`arena.harness`).
 
     Idempotent and best-effort: a no-op when logfire is not installed or no
     token is present, and it never raises into the caller.
@@ -65,6 +65,7 @@ def configure_observability() -> None:
             console=False,
         )
         logfire.instrument_claude_agent_sdk()
+        logfire.instrument_pydantic_ai()
     except Exception:  # noqa: BLE001 — optional telemetry must never break a spawn
         logger.warning(
             "logfire instrumentation failed; continuing without it", exc_info=True

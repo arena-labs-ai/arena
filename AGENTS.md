@@ -47,6 +47,7 @@ Spawner & ops references (read when working on the generator):
 | Doc | What it covers |
 | --- | -------------- |
 | [`agent_docs/spawner_architecture.md`](./agent_docs/spawner_architecture.md) | The spawn pipeline: planner → skeleton → feature loop (with deferred per-feature validation) → sanity → image |
+| [`agent_docs/harness.md`](./agent_docs/harness.md) | The pydantic-ai agent harness (`arena/harness/`): session runner, tools, history, adding a tool |
 | [`agent_docs/spawner_skill_authoring.md`](./agent_docs/spawner_skill_authoring.md) | Adding/editing the `arena-spawner` plugin skills |
 | [`agent_docs/benchmark_spec_format.md`](./agent_docs/benchmark_spec_format.md) | The spec/`SpecDocument` format the spawner consumes |
 | [`agent_docs/spec_validity.md`](./agent_docs/spec_validity.md) | Cross-axis "what goes with what" rules: capability resource facts + central policy |
