@@ -75,61 +75,72 @@ async def spawn(
 
     meta = SpawnMeta()
     image_tag = new_image_tag(spec)
+    deadline = asyncio.timeout(
+        wallclock_seconds if wallclock_seconds is not None else cfg.SPAWN_WALLCLOCK_SECONDS
+    )
 
     try:
         with pipeline_span(spec, workdir=workdir, image_tag=image_tag) as span:
             try:
-                with phase_span("arena.planner", spec_id=spec.id):
-                    plan = await run_planner(spec, workdir, sink, meta)
-                # Copy the stack's template trees + select the Dockerfile
-                # deterministically, so the skeleton agent only fills config.
                 try:
-                    copy_stack_template(spec, workdir, run_root / cfg.RUN_TEMPLATES)
-                except ScaffoldError as exc:
+                    async with deadline:
+                        with phase_span("arena.planner", spec_id=spec.id):
+                            plan = await run_planner(spec, workdir, sink, meta)
+                        # Copy the stack's template trees + select the Dockerfile
+                        # deterministically, so the skeleton agent only fills config.
+                        try:
+                            copy_stack_template(spec, workdir, run_root / cfg.RUN_TEMPLATES)
+                        except ScaffoldError as exc:
+                            raise SpawnError(
+                                SpawnReason.SKELETON_FAILED, workdir=workdir, meta=meta
+                            ) from exc
+                        with phase_span("arena.skeleton", spec_id=spec.id):
+                            await run_skeleton(
+                                spec,
+                                plan,
+                                workdir,
+                                sink,
+                                meta,
+                                image_tag=image_tag,
+                            )
+
+                        # The feature planner freezes the shared state (the skeleton's
+                        # ledger) and allocates each feature's boundary + a full
+                        # implementation plan, so the authors can run in parallel waves.
+                        with phase_span("arena.feature_planner", spec_id=spec.id):
+                            contracts = await run_feature_planner(
+                                spec, plan, workdir, sink, meta
+                            )
+                        # Install backend packages the planner declared (e.g. a GraphQL
+                        # server lib) into the manifest now — feature authors only write
+                        # their own fragments and can't touch package.json/requirements.txt.
+                        apply_dependencies(workdir, spec, contracts)
+
+                        degraded_features = await _author_and_validate_features(
+                            spec,
+                            plan,
+                            contracts,
+                            workdir,
+                            sink,
+                            meta,
+                            image_tag=image_tag,
+                        )
+
+                        with phase_span("arena.sanity", spec_id=spec.id):
+                            manifest = await _run_sanity_with_reruns(
+                                spec,
+                                plan,
+                                workdir,
+                                sink,
+                                meta,
+                                image_tag=image_tag,
+                            )
+                except TimeoutError as exc:
+                    if not deadline.expired():
+                        raise
                     raise SpawnError(
-                        SpawnReason.SKELETON_FAILED, workdir=workdir, meta=meta
+                        SpawnReason.SPAWN_TIMEOUT, workdir=workdir, meta=meta
                     ) from exc
-                with phase_span("arena.skeleton", spec_id=spec.id):
-                    await run_skeleton(
-                        spec,
-                        plan,
-                        workdir,
-                        sink,
-                        meta,
-                        image_tag=image_tag,
-                    )
-
-                # The feature planner freezes the shared state (the skeleton's
-                # ledger) and allocates each feature's boundary + a full
-                # implementation plan, so the authors can run in parallel waves.
-                with phase_span("arena.feature_planner", spec_id=spec.id):
-                    contracts = await run_feature_planner(
-                        spec, plan, workdir, sink, meta
-                    )
-                # Install backend packages the planner declared (e.g. a GraphQL
-                # server lib) into the manifest now — feature authors only write
-                # their own fragments and can't touch package.json/requirements.txt.
-                apply_dependencies(workdir, spec, contracts)
-
-                degraded_features = await _author_and_validate_features(
-                    spec,
-                    plan,
-                    contracts,
-                    workdir,
-                    sink,
-                    meta,
-                    image_tag=image_tag,
-                )
-
-                with phase_span("arena.sanity", spec_id=spec.id):
-                    manifest = await _run_sanity_with_reruns(
-                        spec,
-                        plan,
-                        workdir,
-                        sink,
-                        meta,
-                        image_tag=image_tag,
-                    )
             except SpawnError as exc:
                 exc.meta = meta
                 _set_pipeline_span_attributes(span, meta=meta, outcome=exc.reason)

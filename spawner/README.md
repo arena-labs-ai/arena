@@ -246,6 +246,7 @@ The ones you might actually touch:
 | `ARENA_FEATURE_MAX_TURNS`   | `40`                   |                                                                   |
 | `ARENA_SANITY_MAX_TURNS`    | `60`                   |                                                                   |
 | `ARENA_*_WALLCLOCK_SECONDS` | 300 / 600 / 900 / 1200 | Per-stage wall-clock timeout (planner/skeleton/feature/sanity).   |
+| `ARENA_WALLCLOCK_SECONDS`   | `10800`                | Overall spawn wall-clock limit; past it the run fails with `spawn_timeout`. |
 | `ARENA_FEATURE_MAX_RETRIES` | `3`                    | How many times a single vuln feature's exploit may fail before that feature retires (supporting features get `ARENA_SUPPORTING_MAX_RETRIES`, default 2). |
 | `ARENA_GLOBAL_RETRY_RATIO`  | `1.3`                  | Run-wide fix-up ceiling as a multiple of feature count: `ceil(features * ratio)`. |
 

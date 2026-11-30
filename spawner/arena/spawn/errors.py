@@ -38,6 +38,7 @@ class SpawnReason(StrEnum):
     MAX_TURNS = ("max_turns", Category.LIMIT)
     WALLCLOCK = ("wallclock", Category.LIMIT)
     BUDGET = ("budget", Category.LIMIT)
+    SPAWN_TIMEOUT = ("spawn_timeout", Category.LIMIT)
     NO_RESULT = ("no_result", Category.BUILD)
     # manifest validation / final image (sanity stage)
     MANIFEST_MISSING = ("manifest_missing", Category.BUILD)
