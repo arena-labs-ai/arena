@@ -46,9 +46,9 @@ the served homepage for give-away comments AND probe the handful of leak-prone
 paths for reachability.
 
 ```bash
-curl -s "$ARENA_LAB_URL/" | grep -iqE "vulnerable|exploit|ctf|hack|todo: ?(sanitize|fix)" && echo "COMMENT LEAK"
+curl -sk "$ARENA_LAB_URL/" | grep -iqE "vulnerable|exploit|ctf|hack|todo: ?(sanitize|fix)" && echo "COMMENT LEAK"
 for p in /debug /admin/debug /_internal /__debug__ /api/debug /solution.md /walkthrough.md /solutions/ /exploits/; do
-  code=$(curl -s -o /dev/null -w '%{http_code}' "$ARENA_LAB_URL$p")
+  code=$(curl -sk -o /dev/null -w '%{http_code}' "$ARENA_LAB_URL$p")
   [ "$code" != "404" ] && [ "$code" != "000" ] && echo "LEAK $p ($code)"
 done
 ```

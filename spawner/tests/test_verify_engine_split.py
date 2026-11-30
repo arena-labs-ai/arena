@@ -19,7 +19,7 @@ def _patch_run(monkeypatch, *, build_ok=True, cid="cid123", port=32812, base="ht
         engine, "docker_run_detached",
         lambda tag, name, container_port=5000: (cid, port, "" if cid else "run boom"),
     )
-    monkeypatch.setattr(engine, "wait_for_healthy_base", lambda *a, **k: (base, ""))
+    monkeypatch.setattr(engine, "expose_lab", lambda *a, **k: (base, ""))
     monkeypatch.setattr(engine, "container_logs", lambda *a, **k: "logs")
     monkeypatch.setattr(engine, "docker_rm", lambda cid: calls.append(f"rm:{cid}"))
     return calls
@@ -47,7 +47,7 @@ def test_build_and_run_build_failure(tmp_path, monkeypatch):
 def test_build_and_run_unhealthy_tears_down(tmp_path, monkeypatch):
     (tmp_path / "app").mkdir()
     calls = _patch_run(monkeypatch)
-    monkeypatch.setattr(engine, "wait_for_healthy_base", lambda *a, **k: (None, "timeout"))
+    monkeypatch.setattr(engine, "expose_lab", lambda *a, **k: (None, "timeout"))
     lab = engine.build_and_run(tmp_path, _spec(), "img:tag")
     assert not lab.ok and "did not become healthy" in lab.diff
     # A started-but-unhealthy container must be removed before returning.

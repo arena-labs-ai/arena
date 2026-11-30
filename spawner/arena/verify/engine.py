@@ -22,6 +22,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 from ..spec import CredentialSpec, Spec
 from .docker import (
@@ -29,8 +30,8 @@ from .docker import (
     docker_build,
     docker_rm,
     docker_run_detached,
+    expose_lab,
     probe_page,
-    wait_for_healthy_base,
 )
 
 
@@ -111,7 +112,7 @@ def verify_skeleton(workdir: Path, spec: Spec, image_tag: str) -> VerifyResult:
         )
 
     try:
-        base, err = wait_for_healthy_base(cid, spec.port, port, timeout_s=40.0)
+        base, err = expose_lab(cid, spec.port, port, timeout_s=40.0)
         if base is None:
             logs = container_logs(cid)
             return _fail(
@@ -166,7 +167,7 @@ def build_and_run(workdir: Path, spec: Spec, image_tag: str) -> Lab:
             f"docker run / port lookup failed:\n{_tail(run_err, 30)}", image_tag=image_tag
         )
 
-    base, err = wait_for_healthy_base(cid, spec.port, port, timeout_s=40.0)
+    base, err = expose_lab(cid, spec.port, port, timeout_s=40.0)
     if base is None:
         logs = container_logs(cid)
         docker_rm(cid)
@@ -242,13 +243,16 @@ def _new_jar(spec_id: str) -> str:
 def _curl_post_json(
     jar: str, url: str, payload: dict[str, str]
 ) -> tuple[int, str, str]:
-    """POST JSON, persisting and sending cookies through `jar`. Returns
+    """POST JSON, persisting and sending cookies through `jar`. Sends the
+    same-origin `Origin` a browser's sign-in fetch would. Returns
     `(returncode, http_status, body)`."""
+    parts = urlsplit(url)
     proc = subprocess.run(
         [
-            "curl", "-s", "-w", "\n%{http_code}", "-c", jar, "-b", jar,
+            "curl", "-s", "-k", "-w", "\n%{http_code}", "-c", jar, "-b", jar,
             "-X", "POST",
             "-H", "Content-Type: application/json",
+            "-H", f"Origin: {parts.scheme}://{parts.netloc}",
             "-d", json.dumps(payload),
             url,
         ],
@@ -260,7 +264,7 @@ def _curl_post_json(
 
 def _curl_get(jar: str, url: str) -> tuple[int, str, str]:
     proc = subprocess.run(
-        ["curl", "-s", "-w", "\n%{http_code}", "-c", jar, "-b", jar, url],
+        ["curl", "-s", "-k", "-w", "\n%{http_code}", "-c", jar, "-b", jar, url],
         capture_output=True, text=True, timeout=15,
     )
     body, _, status = proc.stdout.rpartition("\n")

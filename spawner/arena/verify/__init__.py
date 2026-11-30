@@ -15,7 +15,7 @@ from .docker import (
     docker_push,
     docker_rm,
     docker_run_detached,
-    wait_for_healthy_base,
+    expose_lab,
 )
 from .engine import (
     Lab,
@@ -35,7 +35,7 @@ __all__ = [
     "docker_run_detached",
     "docker_rm",
     "docker_exec_capture",
-    "wait_for_healthy_base",
+    "expose_lab",
     "verify_skeleton",
     "build_and_run",
     "browser_available",

@@ -19,6 +19,15 @@ Bash. For any lab with a UI the browser drive is required; never substitute
 `curl` for the sign-in and click-through. If `agent-browser` is not on PATH,
 report that in your final response instead of silently skipping.
 
+## The lab URL is HTTPS with a self-signed certificate
+
+`$ARENA_LAB_URL` is an `https://` URL: the lab runs behind a TLS proxy, the way
+it is served when deployed. Its certificate is self-signed. The orchestrator sets
+`AGENT_BROWSER_IGNORE_HTTPS_ERRORS=1`, the env form of `--ignore-https-errors`,
+so `agent-browser` accepts it; a "`--ignore-https-errors` ignored: daemon already
+running" warning is harmless. If you `curl` the lab, pass `-k`. A
+`net::ERR_CERT_*` error means that setting is missing; it is not a lab defect.
+
 ## How `agent-browser` works
 
 It drives Chrome over CDP and exposes each page as an accessibility-tree

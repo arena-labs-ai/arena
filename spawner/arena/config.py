@@ -205,6 +205,10 @@ SESSION_RESUME_MAX_BYTES: int = int(
 # pass verifies the edited image actually holds together (1 = no re-run).
 SANITY_MAX_PASSES: int = int(os.environ.get("ARENA_SANITY_MAX_PASSES", "2"))
 
+# Validation reaches the lab through a TLS-terminating proxy, as a deployed lab is
+# reached; ARENA_VERIFY_TLS_PROXY=0 hits the container over plain HTTP for debugging.
+VERIFY_TLS_PROXY: bool = os.environ.get("ARENA_VERIFY_TLS_PROXY", "1") != "0"
+
 # ── run-root layout ─────────────────────────────────────────────────────────
 # Layout inside a sterilized run root (see `arena.spawn.runroot.prepare_run_root`). The
 # agent's cwd is the run root; everything it needs is a child of it, so nothing
@@ -227,4 +231,6 @@ def stage_env(workdir: Path, spec: Spec) -> dict[str, str]:
         # The lab agent is building a one-shot lab, not iterating in a personal
         # workspace, so turn off Claude Code's auto-memory.
         "CLAUDE_BG_MEMORY_TOGGLED_OFF": "1",
+        # The verify TLS proxy serves a self-signed certificate.
+        "AGENT_BROWSER_IGNORE_HTTPS_ERRORS": "1",
     }

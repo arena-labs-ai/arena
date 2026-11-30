@@ -527,7 +527,7 @@ def _sanity_env(spec: Spec, monkeypatch) -> dict[str, str]:
         sanity_mod.verifier, "docker_run_detached", lambda *a, **k: ("cid", 5000, "")
     )
     monkeypatch.setattr(
-        sanity_mod.verifier, "wait_for_healthy_base", lambda *a, **k: ("http://lab", "")
+        sanity_mod.verifier, "expose_lab", lambda *a, **k: ("http://lab", "")
     )
     monkeypatch.setattr(sanity_mod.verifier, "docker_rm", lambda *a, **k: None)
     monkeypatch.setattr(

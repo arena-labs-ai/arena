@@ -248,6 +248,7 @@ The ones you might actually touch:
 | `ARENA_*_WALLCLOCK_SECONDS` | 300 / 600 / 900 / 1200 | Per-stage wall-clock timeout (planner/skeleton/feature/sanity).   |
 | `ARENA_FEATURE_MAX_RETRIES` | `3`                    | How many times a single vuln feature's exploit may fail before that feature retires (supporting features get `ARENA_SUPPORTING_MAX_RETRIES`, default 2). |
 | `ARENA_GLOBAL_RETRY_RATIO`  | `1.3`                  | Run-wide fix-up ceiling as a multiple of feature count: `ceil(features * ratio)`. |
+| `ARENA_VERIFY_TLS_PROXY`    | `1`                    | Validate the lab through a self-signed TLS proxy (`https://` lab URL), as it is reached when deployed. `0` hits the container over plain HTTP for debugging. |
 
 Example — run on a different model with looser timeouts:
 

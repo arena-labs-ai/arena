@@ -47,9 +47,7 @@ async def run_sanity(
             SpawnReason.SANITY_FAILED, workdir=workdir, meta=meta
         ) from DockerRunError(f"docker run failed before sanity: {run_err}")
 
-    lab_url, base_err = verifier.wait_for_healthy_base(
-        cid, spec.port, port, timeout_s=40.0
-    )
+    lab_url, base_err = verifier.expose_lab(cid, spec.port, port, timeout_s=40.0)
     if lab_url is None:
         verifier.docker_rm(cid)
         raise SpawnError(
