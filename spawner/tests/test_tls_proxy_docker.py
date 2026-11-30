@@ -23,7 +23,10 @@ _APP_SOURCE = Path(__file__).parent / "fixtures" / "origin_check_app" / "app.py"
 def _docker_daemon_up() -> bool:
     if shutil.which("docker") is None:
         return False
-    return subprocess.run(["docker", "info"], capture_output=True, timeout=20).returncode == 0
+    try:
+        return subprocess.run(["docker", "info"], capture_output=True, timeout=20).returncode == 0
+    except subprocess.TimeoutExpired:
+        return False
 
 
 pytestmark = pytest.mark.skipif(not _docker_daemon_up(), reason="needs a local Docker daemon")

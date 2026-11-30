@@ -754,6 +754,7 @@ def _best_effort_cleanup() -> None:
         "docker ps --filter name=arena-skel- -q | xargs -r docker rm -f; "
         "docker ps --filter name=arena-feat- -q | xargs -r docker rm -f; "
         "docker ps --filter name=arena-sanity- -q | xargs -r docker rm -f; "
+        "docker ps --filter name=arena-tls- -q | xargs -r docker rm -f; "
         "command -v agent-browser >/dev/null && agent-browser close --all >/dev/null 2>&1 || true",
         shell=True,
         capture_output=True,

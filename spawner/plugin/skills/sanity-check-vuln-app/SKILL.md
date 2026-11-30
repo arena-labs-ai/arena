@@ -24,7 +24,7 @@ invoking you). When you are done, the orchestrator stops the container.
 
 - The **Spec** block.
 - The **Plan** block (full plan.json, already validated).
-- `$ARENA_LAB_URL` — http://127.0.0.1:<port> for the running container.
+- `$ARENA_LAB_URL` — the running container behind a self-signed TLS proxy (`https://…`; use `curl -k`).
 - `$ARENA_COOKIE_JAR` — set only for L2 labs, whose TOTP second factor you can't
   hand-drive: a pre-authenticated curl cookie jar to inject so you reach logged-in
   pages (see `verify-browser`). Absent for L1 / anon labs — sign in through the UI

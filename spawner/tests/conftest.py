@@ -253,3 +253,10 @@ def run_loop(seams, tmp_path):
         return result, authors
 
     return run
+
+
+@pytest.fixture(autouse=True)
+def _no_host_docker_sweep(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The real `_best_effort_cleanup` force-removes every `arena-*` container and
+    agent-browser session on the host, killing a concurrent run's labs."""
+    monkeypatch.setattr(pipeline_mod, "_best_effort_cleanup", lambda: None)
