@@ -39,9 +39,31 @@ Features that come back with feedback are fixed by **resuming their own author s
 
 ### Stage envelope & fixup loop
 
-- `spawn/stage.py:run_agent_stage` wraps each stage with a wall-clock `asyncio.timeout`, locks down tools/cwd (`stage_options`: `setting_sources=[]`, `bypassPermissions`, run-root-only `add_dirs`, the local `arena-spawner` plugin), maps `AgentError → SpawnError(reason)`, and records cost/turns/duration into `SpawnMeta` (`budget.py`, surfaced in `manifest.sdk_metadata`).
+- `spawn/stage.py:run_agent_stage` wraps each stage with a wall-clock `asyncio.timeout`, locks down tools/cwd (`stage_options`: `setting_sources=[]`, `bypassPermissions`, run-root-only `add_dirs`, the local `arena-spawner` plugin), maps `AgentError → SpawnError(reason)`, and records a `StageRecord` (role, cost, turns, duration, tokens) into `SpawnMeta` (`budget.py`, surfaced in `manifest.sdk_metadata` and `run_metrics.json` — see [Run metrics](#run-metrics-workrun_metricsjson)). A failed stage records whatever its last `ResultMessage` reported; a wallclock timeout has none, so only its duration.
 - `agent.py:run_with_validation` is the heart: run the agent, call `validate()`, and on a _fixable_ error (`ValidationError`, `PlanError`, `json.JSONDecodeError`, `FileNotFoundError`, `VerifierFailure`) send a follow-up message **in the same session** with the diff and let the agent repair. Up to `*_MAX_FIXUPS` (default 2) in-session repairs.
 - The feature loop adds an **outer** retry on top: a feature that keeps failing is retried up to `FEATURE_MAX_RETRIES` (default 3) — `SUPPORTING_MAX_RETRIES` (default 2) for supporting features — feeding the prior verifier diff back in. The sanity stage gets `SANITY_MAX_PASSES` (default 2) rebuild-and-recheck passes. Wall-clock timeouts do not retry.
+
+### Run metrics (`work/run_metrics.json`)
+
+`spawn()` writes `work/run_metrics.json` in its `finally`, so **every** run leaves one — success, `SpawnError`, or anything else (outcome `aborted`). The schema is `budget.RunMetrics` (Pydantic, `schema_version: 1`):
+
+| Field | Meaning |
+| --- | --- |
+| `schema_version` | `1`; bump on a breaking change |
+| `outcome` | `ok`, the `SpawnReason` code, or `aborted` (escaped without a `SpawnError`, e.g. cancellation) |
+| `failure_detail` | `SpawnError.detail` (internal diagnostics, not user copy), else null |
+| `pipeline_wall_clock_ms` | real elapsed time from `SpawnMeta` creation to the write |
+| `total_duration_ms` | sum of stage durations — over-counts parallel stages; kept because the platform may read it |
+| `total_cost_usd`, `total_turns`, `cost_usd_by_role` | stage totals; roles below |
+| `features`, `validation_rounds`, `fix_sessions` | plan size, validation rounds run, fix author sessions started |
+| `first_pass_validation_rate` | features passing round 0 ÷ features (null if no round ran) |
+| `phases[]` | `{name, started_ms, duration_ms, completed}` for `planner`, `skeleton`, `feature_planner`, `authoring`, `validation_round_<n>`, `fix_batch_<n>`, `sanity`, `image`. `image` nests inside `sanity`; `started_ms` is relative to pipeline start |
+| `rounds[]` | per validation round: `checked` (usability-judged), `passed_usability`, `exploit_checked`, `passed_exploit`, `failed` (features with feedback, incl. author timeouts), `sent_to_fix`. A build or auth-gate failure leaves the check counts at 0 |
+| `stages[]` | every `StageRecord`: `stage`, `role`, `turns`, `cost_usd`, `duration_ms`, `outcome`, `note`, and `input_tokens` / `output_tokens` / `cache_read_input_tokens` / `cache_creation_input_tokens` when the SDK's `ResultMessage.usage` reports them |
+
+Stage roles come from the stage name's first `:` segment (`budget.role_for_stage`): `planner`, `feature_planner` → `design`; `skeleton`, `feature:*`, `supporting:*` (author and fix) → `implement`; `usability:*`, `exploit:*`, `sanity` → `verify`.
+
+`manifest.sdk_metadata` keeps its shape (`stages`, `total_cost_usd`, `total_turns`, `total_duration_ms`) and adds `pipeline_wall_clock_ms`. The `arena.pipeline` Logfire span carries the same totals: `arena.pipeline.{outcome, stage_count, total_turns, total_cost_usd, total_duration_ms, wall_clock_ms, features, validation_rounds, fix_sessions, first_pass_validation_rate}` and `arena.pipeline.cost_usd.<role>`; each `arena.agent_stage` span gets `arena.agent.role`.
 
 ### Feature verification contract
 

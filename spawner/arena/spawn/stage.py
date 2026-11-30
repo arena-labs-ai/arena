@@ -13,7 +13,7 @@ from claude_agent_sdk import ClaudeAgentOptions, ResultMessage
 
 from .. import config as cfg
 from ..agent import AgentError, run_with_validation
-from ..budget import SpawnMeta, StageRecord
+from ..budget import SpawnMeta, StageRecord, role_for_stage
 from ..observability import SpanLike, agent_stage_span, set_span_attribute
 from ..progress import ProgressSink
 from ..spec import Spec
@@ -68,10 +68,10 @@ async def run_agent_stage(
                     max_fixup_attempts=max_fixups,
                 )
         except TimeoutError:
-            duration_ms = int((time.monotonic() - started) * 1000)
-            record = StageRecord(
-                stage=stage_name,
-                duration_ms=duration_ms,
+            record = _stage_record(
+                stage_name,
+                None,
+                time.monotonic() - started,
                 outcome=wallclock_reason,
             )
             meta.record(record)
@@ -79,10 +79,10 @@ async def run_agent_stage(
             raise SpawnError(wallclock_reason, workdir=workdir, meta=meta)
         except AgentError as exc:
             reason = classify_error(exc)
-            duration_ms = int((time.monotonic() - started) * 1000)
-            record = StageRecord(
-                stage=stage_name,
-                duration_ms=duration_ms,
+            record = _stage_record(
+                stage_name,
+                exc.last_result,
+                time.monotonic() - started,
                 outcome=reason,
                 note=str(exc),
             )
@@ -97,11 +97,7 @@ async def run_agent_stage(
                 detail=exc.detail,
             ) from exc
 
-        record = _stage_record_from_result(
-            stage_name,
-            result,
-            time.monotonic() - started,
-        )
+        record = _stage_record(stage_name, result, time.monotonic() - started)
         meta.record(record)
         _set_stage_span_attributes(span, record)
         return value, result
@@ -165,17 +161,29 @@ def stage_options(
     )
 
 
-def _stage_record_from_result(
+def _stage_record(
     stage: str,
-    result: ResultMessage,
+    result: ResultMessage | None,
     duration_s: float,
+    *,
+    outcome: str = "ok",
+    note: str = "",
 ) -> StageRecord:
+    """A stage's record from whatever its last `ResultMessage` reported — none
+    for a wallclock timeout, which kills the session before it yields one."""
+    usage = (result.usage if result else None) or {}
     return StageRecord(
         stage=stage,
-        turns=result.num_turns or 0,
-        cost_usd=float(result.total_cost_usd or 0.0),
+        role=role_for_stage(stage),
+        turns=result.num_turns if result else 0,
+        cost_usd=(result.total_cost_usd or 0.0) if result else 0.0,
         duration_ms=int(duration_s * 1000),
-        outcome="ok",
+        outcome=outcome,
+        note=note,
+        input_tokens=usage.get("input_tokens"),
+        output_tokens=usage.get("output_tokens"),
+        cache_read_input_tokens=usage.get("cache_read_input_tokens"),
+        cache_creation_input_tokens=usage.get("cache_creation_input_tokens"),
     )
 
 
@@ -184,6 +192,7 @@ def _set_stage_span_attributes(
     record: StageRecord,
 ) -> None:
     set_span_attribute(span, "arena.agent.outcome", record.outcome)
+    set_span_attribute(span, "arena.agent.role", record.role.value)
     set_span_attribute(span, "arena.agent.turns", record.turns)
     set_span_attribute(span, "arena.agent.cost_usd", record.cost_usd)
     set_span_attribute(span, "arena.agent.duration_ms", record.duration_ms)

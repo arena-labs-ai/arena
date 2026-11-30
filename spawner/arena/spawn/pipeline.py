@@ -75,11 +75,14 @@ async def spawn(
 
     meta = SpawnMeta()
     image_tag = new_image_tag(spec)
+    # Stays "aborted" for anything that escapes without a SpawnError (e.g. cancellation).
+    outcome = "aborted"
+    failure_detail: str | None = None
 
     try:
         with pipeline_span(spec, workdir=workdir, image_tag=image_tag) as span:
             try:
-                with phase_span("arena.planner", spec_id=spec.id):
+                with phase_span("arena.planner", spec_id=spec.id), meta.phase("planner"):
                     plan = await run_planner(spec, workdir, sink, meta)
                 # Copy the stack's template trees + select the Dockerfile
                 # deterministically, so the skeleton agent only fills config.
@@ -89,7 +92,7 @@ async def spawn(
                     raise SpawnError(
                         SpawnReason.SKELETON_FAILED, workdir=workdir, meta=meta
                     ) from exc
-                with phase_span("arena.skeleton", spec_id=spec.id):
+                with phase_span("arena.skeleton", spec_id=spec.id), meta.phase("skeleton"):
                     await run_skeleton(
                         spec,
                         plan,
@@ -102,7 +105,10 @@ async def spawn(
                 # The feature planner freezes the shared state (the skeleton's
                 # ledger) and allocates each feature's boundary + a full
                 # implementation plan, so the authors can run in parallel waves.
-                with phase_span("arena.feature_planner", spec_id=spec.id):
+                with (
+                    phase_span("arena.feature_planner", spec_id=spec.id),
+                    meta.phase("feature_planner"),
+                ):
                     contracts = await run_feature_planner(
                         spec, plan, workdir, sink, meta
                     )
@@ -121,7 +127,7 @@ async def spawn(
                     image_tag=image_tag,
                 )
 
-                with phase_span("arena.sanity", spec_id=spec.id):
+                with phase_span("arena.sanity", spec_id=spec.id), meta.phase("sanity"):
                     manifest = await _run_sanity_with_reruns(
                         spec,
                         plan,
@@ -132,6 +138,7 @@ async def spawn(
                     )
             except SpawnError as exc:
                 exc.meta = meta
+                outcome, failure_detail = exc.reason, exc.detail
                 _set_pipeline_span_attributes(span, meta=meta, outcome=exc.reason)
                 _best_effort_cleanup()
                 raise
@@ -144,9 +151,11 @@ async def spawn(
             manifest.public_endpoints = _visible_endpoints(
                 plan, manifest.public_endpoints, contracts, workdir
             )
-            _set_pipeline_span_attributes(span, meta=meta, outcome="ok")
+            outcome = "ok"
+            _set_pipeline_span_attributes(span, meta=meta, outcome=outcome)
             return manifest
     finally:
+        meta.write_run_metrics(workdir, outcome=outcome, failure_detail=failure_detail)
         prune_run_support_trees(run_root)
 
 
@@ -177,6 +186,7 @@ async def _author_and_validate_features(
     frozen — the skeleton seeded it and authors read it read-only, so there is no
     write race."""
     features = plan.features
+    meta.features = len(features)
     if not features:
         return []
 
@@ -263,8 +273,11 @@ async def _author_and_validate_features(
                     )
 
         errored_features: dict[str, str | None] = {}
-        with phase_span(
-            "arena.writer", spec_id=spec.id, **{"arena.writer.phase": "author"}
+        with (
+            phase_span(
+                "arena.writer", spec_id=spec.id, **{"arena.writer.phase": "author"}
+            ),
+            meta.phase("authoring"),
         ):
             for wave in contracts.waves():
                 ledger = BuildLedger.load_merged(workdir)  # base + completed waves
@@ -333,8 +346,14 @@ async def _author_and_validate_features(
             # The validator span is the parent of the concurrent usability/exploit
             # stages `_validate_round` gathers — contextvar propagation carries it
             # into those tasks.
-            with phase_span(
-                "arena.validator", spec_id=spec.id, **{"arena.validator.round": round_}
+            round_record = meta.begin_round()
+            with (
+                phase_span(
+                    "arena.validator",
+                    spec_id=spec.id,
+                    **{"arena.validator.round": round_},
+                ),
+                meta.phase(f"validation_round_{round_}"),
             ):
                 features_failing_validation = await _validate_round(
                     spec,
@@ -355,13 +374,20 @@ async def _author_and_validate_features(
                 if fix_counts[name] >= retry_limits[name]:
                     degraded_features[name] = diff
             fixable = {n: d for n, d in feedback.items() if n not in degraded_features}
+            round_record.failed = len(feedback)
+            round_record.sent_to_fix = len(fixable)
             if not fixable:
                 break  # everyone left has either passed or exhausted its budget
 
             dirty = set()
             errored_features = {}
-            with phase_span(
-                "arena.writer", spec_id=spec.id, **{"arena.writer.phase": f"fix{round_}"}
+            with (
+                phase_span(
+                    "arena.writer",
+                    spec_id=spec.id,
+                    **{"arena.writer.phase": f"fix{round_}"},
+                ),
+                meta.phase(f"fix_batch_{round_}"),
             ):
                 for name in fixable:
                     prior_diff = fixable[name]
@@ -392,6 +418,7 @@ async def _author_and_validate_features(
                     # per-fix, not per-round: a wide round would overshoot the cap.
                     if sum(fix_counts.values()) >= global_fix_cap:
                         break
+            meta.fix_sessions = sum(fix_counts.values())
 
             # out of global budget: the fixable set is unconfirmed, so it fails.
             if sum(fix_counts.values()) >= global_fix_cap:
@@ -477,6 +504,7 @@ async def _validate_round(
             detail="EXPLOIT_MAX_PARALLEL must be at least 1",
         )
 
+    round_record = meta.current_round()
     lab = verifier.build_and_run(workdir, spec, image_tag)
     if not lab.ok or lab.base is None or lab.cid is None:
         return {name: lab.diff for name in dirty}
@@ -534,6 +562,8 @@ async def _validate_round(
                 continue
             if verdict is not None and not verdict.ok:
                 feedback[feature.name] = verdict.as_feedback()
+        round_record.checked = len(to_judge)
+        round_record.passed_usability = sum(f.name not in feedback for f in to_judge)
 
         # Phase 2: agentic exploit verifier on every vuln feature not already
         # flagged by usability, concurrently against the shared lab (reusing each
@@ -573,6 +603,10 @@ async def _validate_round(
                     )
                 elif verdict is not None and not verdict.passed:
                     feedback[feature.name] = verdict.as_feedback()
+            round_record.exploit_checked = len(exploit_targets)
+            round_record.passed_exploit = sum(
+                f.name not in feedback for f in exploit_targets
+            )
     finally:
         verifier.docker_rm(lab.cid)
     return feedback
@@ -737,16 +771,30 @@ def _set_pipeline_span_attributes(
     meta: SpawnMeta,
     outcome: str,
 ) -> None:
-    aggregate = meta.as_dict()
+    metrics = meta.run_metrics(outcome=outcome)
     set_span_attribute(span, "arena.pipeline.outcome", outcome)
     set_span_attribute(span, "arena.pipeline.stage_count", len(meta.stages))
-    set_span_attribute(span, "arena.pipeline.total_turns", aggregate["total_turns"])
+    set_span_attribute(span, "arena.pipeline.total_turns", metrics.total_turns)
+    set_span_attribute(span, "arena.pipeline.total_cost_usd", metrics.total_cost_usd)
     set_span_attribute(
-        span, "arena.pipeline.total_cost_usd", aggregate["total_cost_usd"]
+        span, "arena.pipeline.total_duration_ms", metrics.total_duration_ms
     )
     set_span_attribute(
-        span, "arena.pipeline.total_duration_ms", aggregate["total_duration_ms"]
+        span, "arena.pipeline.wall_clock_ms", metrics.pipeline_wall_clock_ms
     )
+    set_span_attribute(span, "arena.pipeline.features", metrics.features)
+    set_span_attribute(
+        span, "arena.pipeline.validation_rounds", metrics.validation_rounds
+    )
+    set_span_attribute(span, "arena.pipeline.fix_sessions", metrics.fix_sessions)
+    if metrics.first_pass_validation_rate is not None:
+        set_span_attribute(
+            span,
+            "arena.pipeline.first_pass_validation_rate",
+            metrics.first_pass_validation_rate,
+        )
+    for role, cost in metrics.cost_usd_by_role.items():
+        set_span_attribute(span, f"arena.pipeline.cost_usd.{role.value}", cost)
 
 
 def _best_effort_cleanup() -> None:

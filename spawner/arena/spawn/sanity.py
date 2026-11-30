@@ -125,5 +125,6 @@ async def run_sanity(
             f"deterministic ship expects exactly one docker image, got {len(docker_artifacts)} "
             "(multi-image modules like arena-api-ssr aren't supported)"
         )
-    build_and_push_image(workdir, image_tag, meta=meta)
+    with meta.phase("image"):
+        build_and_push_image(workdir, image_tag, meta=meta)
     return manifest
