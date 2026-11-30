@@ -1,4 +1,4 @@
-# Model registry for the agent harness (arena/harness/models.py). Keys are the
+# Model registry for the agent harness (arena/harness/model_registry.py). Keys are the
 # `provider:model` ids stages are configured with; a model missing here is an error.
 #
 # Prices are USD per million tokens. OpenRouter models are pinned to one endpoint
@@ -28,7 +28,6 @@ models:
     price: {input_per_million: 0.179, output_per_million: 1.40, cached_input_per_million: 0.178}
     context_window: 1048576
     max_output: 943718
-    text_only: true
 
   openrouter:minimax/minimax-m3.1-flash:
     endpoint: wafer/nvfp4

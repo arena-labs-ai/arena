@@ -9,7 +9,7 @@ from pydantic_ai.models.bedrock import BedrockConverseModel
 from pydantic_ai.providers.openrouter import OpenRouterProvider
 from pydantic_ai.usage import RequestUsage
 
-from arena.harness.models import (
+from arena.harness.model_registry import (
     REGISTRY_PATH,
     ModelRegistry,
     ModelRegistryError,

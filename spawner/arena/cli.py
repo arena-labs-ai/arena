@@ -431,7 +431,7 @@ def _destroy_one(labs_mod, instance: str, apply_input: dict, *, confirm: bool, f
 def _cmd_models(args: list[str]) -> None:
     from dotenv import load_dotenv
 
-    from .harness.models import check_endpoints, model_registry
+    from .harness.model_registry import check_endpoints, model_registry
 
     load_dotenv()
     provider, rest = _parse_opt(args, "--provider")

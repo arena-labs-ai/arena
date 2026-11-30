@@ -57,7 +57,6 @@ class RegistryEntry(BaseModel):
     price: ModelPrice
     context_window: int
     max_output: int
-    text_only: bool = False
     settings: RegistrySettings = RegistrySettings()
 
 
@@ -137,7 +136,7 @@ async def _check_endpoint(model_id: str) -> EndpointCheck:
         response = await model_request(
             resolved.model,
             [ModelRequest.user_text_prompt("Hi")],
-            model_settings=ModelSettings(max_tokens=1),
+            model_settings=ModelSettings(max_tokens=1, thinking=False),
         )
     except (ModelRegistryError, UserError, AgentRunError, BotoCoreError) as exc:
         return EndpointCheck(model_id=model_id, endpoint=endpoint, responded=False, error=str(exc))
