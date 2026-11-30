@@ -26,15 +26,13 @@ SONNET_ON_BEDROCK = "bedrock:us.anthropic.claude-sonnet-4-6"
 @pytest.fixture(autouse=True)
 def provider_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
     monkeypatch.setenv("AWS_DEFAULT_REGION", "us-east-1")
     monkeypatch.delenv("ARENA_MODEL", raising=False)
 
 
 @pytest.mark.parametrize("model_id", list(load_registry().models))
 def test_every_registry_entry_resolves_to_a_model(model_id: str) -> None:
-    if model_id.startswith("anthropic:"):
-        pytest.importorskip("anthropic")
-
     resolved = resolve_model(model_id)
 
     assert isinstance(resolved.model, Model)

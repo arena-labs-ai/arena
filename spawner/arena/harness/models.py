@@ -18,6 +18,7 @@ from pydantic_ai.direct import model_request
 from pydantic_ai.exceptions import AgentRunError, UserError
 from pydantic_ai.messages import ModelRequest
 from pydantic_ai.models import Model
+from pydantic_ai.models.anthropic import AnthropicModel
 from pydantic_ai.models.bedrock import BedrockConverseModel, BedrockModelSettings
 from pydantic_ai.models.openrouter import OpenRouterModel, OpenRouterModelSettings
 from pydantic_ai.providers.openrouter import OpenRouterProvider
@@ -186,14 +187,5 @@ def _bedrock_model(name: str, entry: RegistryEntry) -> BedrockConverseModel:
     return BedrockConverseModel(name, settings=settings)
 
 
-def _anthropic_model(name: str, entry: RegistryEntry) -> Model:
-    # Lazy: the `anthropic` SDK is not installed with the spawner's current extras.
-    try:
-        from pydantic_ai.models.anthropic import AnthropicModel
-    except ImportError as exc:
-        raise ModelRegistryError(
-            f"anthropic:{name} needs the `anthropic` package (pydantic-ai-slim[anthropic]), "
-            "which is not installed."
-        ) from exc
+def _anthropic_model(name: str, entry: RegistryEntry) -> AnthropicModel:
     return AnthropicModel(name, settings=_common_settings(entry))
-

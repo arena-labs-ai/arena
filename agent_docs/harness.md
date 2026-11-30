@@ -44,7 +44,7 @@ result = await run_session(model=resolved.model, price=resolved.price, ...)
 - **Unknown id**: `ModelRegistryError` naming the registry file. Resolve every configured model at startup so this fails before any work starts; there is no zero-cost fallback.
 - **OpenRouter** entries name one endpoint tag from `https://openrouter.ai/api/v1/models/<slug>/endpoints` (e.g. `wafer/mxfp4`). Every request sends `provider: {order: [<tag>], allow_fallbacks: false}`, so it fails if that endpoint is down instead of moving to another provider or quantization. Prices are that endpoint's listing values; update them together. Needs `OPENROUTER_API_KEY`.
 - **Bedrock** entries are keyed by the system inference profile (`us.anthropic.…`). If `inference_profile_arn_env` names a variable holding an application inference-profile ARN (prod: `ARENA_MODEL` / `ARENA_IMPL_MODEL`), requests use that ARN; otherwise the system profile. Needs `AWS_DEFAULT_REGION` and AWS credentials.
-- **Anthropic** entries need the `anthropic` package (`pydantic-ai-slim[anthropic]`), which the spawner does not install yet; resolving one raises `ModelRegistryError` until it does.
+- **Anthropic** entries need `ANTHROPIC_API_KEY` when they are resolved.
 - `arena models check [--provider openrouter]` sends a one-token prompt to each entry and prints which respond, which provider served them and the cost (a fraction of a cent). It exits non-zero if any fail.
 
 ## Tools
