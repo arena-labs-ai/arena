@@ -77,7 +77,7 @@ async def write_file(ctx: RunContext[ToolContext], path: str, content: str) -> s
     try:
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(content)
-    except OSError as exc:
+    except (OSError, UnicodeEncodeError) as exc:
         raise ToolFailed(f"Cannot write {path}: {exc}") from exc
     return f"Wrote {len(content)} characters to {path}."
 
@@ -102,6 +102,8 @@ async def edit_file(
     target = confine_path(ctx.deps, path)
     try:
         text = target.read_text()
+    except UnicodeDecodeError as exc:
+        raise ToolFailed(f"{path} is not UTF-8 text; edit_file only edits text files.") from exc
     except OSError as exc:
         raise ToolFailed(f"Cannot read {path}: {exc}") from exc
     matches = text.count(old)
@@ -114,7 +116,7 @@ async def edit_file(
         )
     try:
         target.write_text(text.replace(old, new))
-    except OSError as exc:
+    except (OSError, UnicodeEncodeError) as exc:
         raise ToolFailed(f"Cannot write {path}: {exc}") from exc
     return f"Replaced {matches} occurrence(s) in {path}."
 
@@ -126,38 +128,46 @@ async def bash(
 ) -> str:
     """Run a shell command in the working directory and return its output and exit code.
 
+    The call waits until every process holding the output open exits, so redirect a
+    background process's output (`server > server.log 2>&1 &`) or the call times out.
+
     Args:
         command: The bash command to run.
         timeout_seconds: Kill the command after this many seconds (max 600).
     """
     timeout = min(max(timeout_seconds, 1), MAX_BASH_TIMEOUT_SECONDS)
-    process = await asyncio.create_subprocess_exec(
-        "bash",
-        "-c",
-        command,
-        cwd=ctx.deps.cwd,
-        env=ctx.deps.env,
-        stdin=asyncio.subprocess.DEVNULL,
-        stdout=asyncio.subprocess.PIPE,
-        stderr=asyncio.subprocess.PIPE,
-        start_new_session=True,
-    )
+    try:
+        process = await asyncio.create_subprocess_exec(
+            "bash",
+            "-c",
+            command,
+            cwd=ctx.deps.cwd,
+            env=ctx.deps.env,
+            stdin=asyncio.subprocess.DEVNULL,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+            start_new_session=True,
+        )
+    except (OSError, ValueError) as exc:
+        raise ToolFailed(f"Cannot start command: {exc}") from exc
+    assert process.stdout is not None and process.stderr is not None
+    stdout: list[bytes] = []
+    stderr: list[bytes] = []
     try:
         async with asyncio.timeout(timeout):
-            stdout, stderr = await process.communicate()
+            await asyncio.gather(
+                _collect(process.stdout, stdout),
+                _collect(process.stderr, stderr),
+                process.wait(),
+            )
     except TimeoutError:
         await _kill_process_group(process)
-        raise ToolFailed(
-            f"Command timed out after {timeout} seconds; its process group was killed."
-        ) from None
+        note = f"[timed out after {timeout} seconds; process group killed]"
+        raise ToolFailed(_format_output(stdout, stderr, note)) from None
     except asyncio.CancelledError:
         await _kill_process_group(process)
         raise
-    sections = [stdout.decode(errors="replace")]
-    if stderr:
-        sections.append(f"[stderr]\n{stderr.decode(errors='replace')}")
-    sections.append(f"[exit code {process.returncode}]")
-    return truncate_output("\n".join(section for section in sections if section))
+    return _format_output(stdout, stderr, f"[exit code {process.returncode}]")
 
 
 TOOLS: dict[ToolName, Tool[ToolContext]] = {
@@ -170,7 +180,10 @@ TOOLS: dict[ToolName, Tool[ToolContext]] = {
 
 def confine_path(context: ToolContext, path: str) -> Path:
     """Resolve `path` (following symlinks) and refuse it unless it is inside an allowed directory."""
-    target = (context.cwd / path).resolve()
+    try:
+        target = (context.cwd / path).resolve()
+    except (OSError, ValueError, RuntimeError) as exc:
+        raise ToolFailed(f"Invalid path {path!r}: {exc}") from exc
     if not any(target.is_relative_to(allowed) for allowed in context.allowed_dirs):
         allowed_list = ", ".join(str(allowed) for allowed in context.allowed_dirs)
         raise ToolFailed(f"{path} is outside the allowed directories ({allowed_list}).")
@@ -183,6 +196,19 @@ def truncate_output(text: str) -> str:
     keep = MAX_OUTPUT_CHARS // 2
     cut = len(text) - 2 * keep
     return f"{text[:keep]}\n[... {cut} characters truncated ...]\n{text[-keep:]}"
+
+
+async def _collect(stream: asyncio.StreamReader, chunks: list[bytes]) -> None:
+    while chunk := await stream.read(65_536):
+        chunks.append(chunk)
+
+
+def _format_output(stdout: list[bytes], stderr: list[bytes], footer: str) -> str:
+    sections = [b"".join(stdout).decode(errors="replace")]
+    if stderr:
+        sections.append(f"[stderr]\n{b''.join(stderr).decode(errors='replace')}")
+    sections.append(footer)
+    return truncate_output("\n".join(section for section in sections if section))
 
 
 async def _kill_process_group(process: asyncio.subprocess.Process) -> None:

@@ -38,11 +38,11 @@ save_history(path, result.messages)
 | `read_file(path, offset=1, limit=2000)` | Numbered lines (`cat -n` style) |
 | `write_file(path, content)` | Creates parent directories, overwrites |
 | `edit_file(path, old, new, replace_all=False)` | Exact replacement; fails when `old` is missing or matches more than once without `replace_all` |
-| `bash(command, timeout_seconds=120)` | `bash -c` in `cwd` with the session env; stdout, `[stderr]` and `[exit code N]`; capped at 600 s; on timeout or cancellation the whole process group is killed |
+| `bash(command, timeout_seconds=120)` | `bash -c` in `cwd` with the session env; stdout, `[stderr]` and `[exit code N]`; capped at 600 s; on timeout or cancellation the whole process group is killed (a timeout returns the output so far). Waits on every process holding its pipes, so background processes must redirect their output |
 
 - Paths are resolved against `cwd` with symlinks followed, then must sit inside one of `allowed_dirs`. `bash` is not confined: it runs with the same trust as the CLI stages today.
 - Output over 30,000 characters keeps the head and tail with a `[... N characters truncated ...]` note.
-- A failure the model can act on is raised as `pydantic_ai.exceptions.ToolFailed`. pydantic-ai returns it to the model as a failed tool result (`ToolReturnPart.outcome == "failed"`), so the run continues. Never let `OSError` or other exceptions escape a tool; they abort the session.
+- A failure the model can act on is raised as `pydantic_ai.exceptions.ToolFailed`. pydantic-ai returns it to the model as a failed tool result (`ToolReturnPart.outcome == "failed"`), so the run continues. Never let `OSError`, `ValueError` (e.g. a NUL byte in a path) or other exceptions escape a tool; they abort the session.
 
 ## Adding a tool
 

@@ -150,6 +150,25 @@ def test_resumes_from_saved_history(tmp_path: Path) -> None:
     assert len(second_result.messages) == len(first_result.messages) + 2
 
 
+def test_resumes_from_history_saved_at_max_turns(tmp_path: Path) -> None:
+    def busy(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        return ModelResponse(parts=[ToolCallPart("bash", {"command": "echo step"})])
+
+    capped = run(tmp_path, FunctionModel(busy), max_turns=1)
+    assert capped.outcome == SessionOutcome.MAX_TURNS
+    history_path = tmp_path / "capped.json"
+    save_history(history_path, capped.messages)
+
+    def finish(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        assert tool_returns(messages)[-1].content == "step\n\n[exit code 0]"
+        return ModelResponse(parts=[TextPart("finished")])
+
+    resumed = run(tmp_path, FunctionModel(finish), history=load_history(history_path))
+
+    assert resumed.outcome == SessionOutcome.OK
+    assert resumed.final_text == "finished"
+
+
 @pytest.mark.parametrize(
     ("allowed", "expected"),
     [

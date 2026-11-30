@@ -3,6 +3,7 @@ import os
 import time
 from pathlib import Path
 
+import pytest
 from pydantic_ai.messages import (
     ModelMessage,
     ModelRequest,
@@ -143,11 +144,14 @@ def test_bash_timeout_kills_the_process_group(tmp_path: Path) -> None:
     returned = call_tool(
         tmp_path,
         ToolName.BASH,
-        {"command": "sleep 60 & echo $! > child.pid; wait", "timeout_seconds": 1},
+        {
+            "command": "echo started; sleep 60 & echo $! > child.pid; wait",
+            "timeout_seconds": 1,
+        },
     )
 
     assert returned.outcome == "failed"
-    assert "timed out after 1 seconds" in returned.content
+    assert returned.content == "started\n\n[timed out after 1 seconds; process group killed]"
     child_pid = int((tmp_path / "child.pid").read_text())
     assert _exits_within(child_pid, seconds=5)
 
@@ -188,6 +192,49 @@ def test_symlink_escaping_allowed_dir_is_refused(tmp_path: Path) -> None:
     assert returned.outcome == "failed"
     assert "outside the allowed directories" in returned.content
     assert not (outside / "planted.txt").exists()
+
+
+def test_edit_file_on_binary_file_fails(tmp_path: Path) -> None:
+    (tmp_path / "image.bin").write_bytes(b"\xff\xfe\x00\x81")
+
+    returned = call_tool(
+        tmp_path, ToolName.EDIT_FILE, {"path": "image.bin", "old": "a", "new": "b"}
+    )
+
+    assert returned.outcome == "failed"
+    assert "not UTF-8 text" in returned.content
+
+
+@pytest.mark.parametrize(
+    ("tool", "args"),
+    [
+        (ToolName.READ_FILE, {"path": "bad\x00name.txt"}),
+        (ToolName.WRITE_FILE, {"path": "bad\x00name.txt", "content": "x"}),
+        (ToolName.EDIT_FILE, {"path": "bad\x00name.txt", "old": "a", "new": "b"}),
+    ],
+)
+def test_nul_byte_in_path_fails(
+    tmp_path: Path, tool: ToolName, args: dict[str, object]
+) -> None:
+    returned = call_tool(tmp_path, tool, args)
+
+    assert returned.outcome == "failed"
+    assert "Invalid path" in returned.content
+
+
+def test_symlink_loop_fails(tmp_path: Path) -> None:
+    (tmp_path / "loop").symlink_to(tmp_path / "loop")
+
+    returned = call_tool(tmp_path, ToolName.READ_FILE, {"path": "loop/file.txt"})
+
+    assert returned.outcome == "failed"
+
+
+def test_bash_with_nul_byte_fails(tmp_path: Path) -> None:
+    returned = call_tool(tmp_path, ToolName.BASH, {"command": "echo \x00"})
+
+    assert returned.outcome == "failed"
+    assert "Cannot start command" in returned.content
 
 
 def _exits_within(pid: int, *, seconds: float) -> bool:
