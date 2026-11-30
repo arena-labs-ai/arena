@@ -35,7 +35,7 @@ Validation is **deferred and batched** (`pipeline.py` docstring). Phase A author
 2. **Usability judging (concurrent)** — for each feature, `judge_usability` drives the running lab with a real browser and writes `usability/<name>.json` (a `UsabilityVerdict`). Capped at `cfg.USABILITY_MAX_PARALLEL` concurrent judges against the shared container, each in its own browser session.
 3. **Exploit verification (concurrent)** — for each *vuln* feature not already flagged by usability, `verify_exploit` runs an agent that independently reproduces the intended vulnerability against the **same shared container** (browser for client-side bugs, curl for server-side) and writes `exploits/<name>.json` (an `ExploitVerdict`). Capped at `cfg.EXPLOIT_MAX_PARALLEL`; supporting features have nothing to verify.
 
-Features that come back with feedback are fixed by **resuming their own author session** (short retry prompt + prior diff). The round repeats until clean or retries are exhausted — so no feature is ever judged against a half-built lab.
+Features that come back with feedback are fixed by **resuming their own author session** (short retry prompt + prior diff). Fixes run **in parallel**, like Phase A authoring: capped at `cfg.FEATURE_MAX_PARALLEL` concurrent sessions, each writing only its own feature's fragments. A failed or timed-out fix doesn't cancel the others in the batch. The run-wide fix cap (`GLOBAL_RETRY_RATIO`) sizes the batch before it starts: the round fixes as many features as the remaining cap allows, and once the cap is spent the whole fixable set degrades. The round repeats until clean or retries are exhausted — so no feature is ever judged against a half-built lab.
 
 ### Stage envelope & fixup loop
 

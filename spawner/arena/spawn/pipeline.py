@@ -167,8 +167,9 @@ async def _author_and_validate_features(
     included — can retire as degraded; the run ships when at least
     `MIN_VULN_PASS_RATIO` of vuln features and `MIN_SUPPORTING_PASS_RATIO` of
     supporting features pass (the two gate independently — a lab is defined by its
-    vulns). Features that come back with feedback are re-authored — warm (resuming
-    their own session) or cold (after an author timeout) — then the round repeats
+    vulns). Features that come back with feedback are re-authored concurrently
+    under the same `FEATURE_MAX_PARALLEL` cap — warm (resuming their own session)
+    or cold (after an author timeout) — then the round repeats
     (rebuild → revalidate) until each feature's retry budget is exhausted.
 
     Parallelism is safe because the feature planner allocated every route prefix,
@@ -244,7 +245,14 @@ async def _author_and_validate_features(
                 link_routes=route_by_feature,
             )
 
-        async def _author_one(feature: PlanFeature, ledger: BuildLedger) -> str | None:
+        async def _author_one(
+            feature: PlanFeature,
+            ledger: BuildLedger,
+            *,
+            attempt_label: str = "author",
+            resume: str | None = None,
+            prior_diff: str | None = None,
+        ) -> str | None:
             async with sem:
                 # A span per feature name groups its author (and the agent-stage
                 # span beneath) under one node in the trace. Each wave task carries
@@ -259,7 +267,9 @@ async def _author_and_validate_features(
                         feature,
                         contract_by_name.get(feature.name),
                         ledger,
-                        attempt_label="author",
+                        attempt_label=attempt_label,
+                        resume=resume,
+                        prior_diff=prior_diff,
                     )
 
         errored_features: dict[str, str | None] = {}
@@ -360,38 +370,45 @@ async def _author_and_validate_features(
 
             dirty = set()
             errored_features = {}
+            # Sized up front so a wide concurrent round can't overshoot the cap.
+            batch = list(fixable)[: global_fix_cap - sum(fix_counts.values())]
             with phase_span(
                 "arena.writer", spec_id=spec.id, **{"arena.writer.phase": f"fix{round_}"}
             ):
-                for name in fixable:
-                    prior_diff = fixable[name]
-                    try:
-                        session_id = await _author(
+                # Fixes resume each feature's own session and stay inside its
+                # disjoint fragments, so they run concurrently like Phase A.
+                outcomes = await asyncio.gather(
+                    *(
+                        _author_one(
                             by_name[name],
-                            contract_by_name.get(name),
                             ledger,
                             attempt_label=f"fix{round_}",
                             resume=sessions.get(name),
-                            prior_diff=prior_diff,
+                            prior_diff=fixable[name],
                         )
-                    except SpawnError as exc:
-                        if exc.reason not in _RETRYABLE_AUTHOR_REASONS:
-                            raise
+                        for name in batch
+                    ),
+                    return_exceptions=True,
+                )
+                for name, outcome in zip(batch, outcomes):
+                    fix_counts[name] += 1  # a timeout still spends one retry
+                    if (
+                        isinstance(outcome, SpawnError)
+                        and outcome.reason in _RETRYABLE_AUTHOR_REASONS
+                    ):
                         logger.warning(
                             "feature %s timed out, deferring to retry (%s)",
                             name,
-                            exc.reason,
+                            outcome.reason,
                         )
                         sessions[name] = None
-                        errored_features[name] = prior_diff
+                        errored_features[name] = fixable[name]
                         _discard_fragments(contracts, name, workdir)
+                    elif isinstance(outcome, BaseException):
+                        raise outcome
                     else:
-                        sessions[name] = session_id
+                        sessions[name] = outcome
                         dirty.add(name)
-                    fix_counts[name] += 1  # a timeout still spends one retry
-                    # per-fix, not per-round: a wide round would overshoot the cap.
-                    if sum(fix_counts.values()) >= global_fix_cap:
-                        break
 
             # out of global budget: the fixable set is unconfirmed, so it fails.
             if sum(fix_counts.values()) >= global_fix_cap:
