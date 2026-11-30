@@ -344,6 +344,7 @@ usage:
   arena labs list [--include-empty] [--json]     list live challenge labs
   arena labs destroy <instance> [--yes]          destroy one lab via arena-terraform Lambda
   arena labs destroy-all [--yes]                 destroy every live lab
+  arena models check [--provider <name>]         one-token request to each registry model (paid, < $0.01)
 """
 
 
@@ -427,6 +428,33 @@ def _destroy_one(labs_mod, instance: str, apply_input: dict, *, confirm: bool, f
         logger.info("[invoked] %s -> run_id=%s", instance, result["run_id"])
 
 
+def _cmd_models(args: list[str]) -> None:
+    from dotenv import load_dotenv
+
+    from .harness.models import check_endpoints, model_registry
+
+    load_dotenv()
+    provider, rest = _parse_opt(args, "--provider")
+    if rest != ["check"]:
+        logger.error("usage: arena models check [--provider openrouter|bedrock|anthropic]")
+        sys.exit(1)
+    model_ids = [
+        model_id
+        for model_id in model_registry().models
+        if provider is None or model_id.startswith(f"{provider}:")
+    ]
+    if not model_ids:
+        logger.error("no registry models for provider %r", provider)
+        sys.exit(1)
+    checks = asyncio.run(check_endpoints(model_ids))
+    for check in checks:
+        status = "ok" if check.responded else "FAIL"
+        detail = f"served by {check.served_by}, ${check.cost_usd:.6f}" if check.responded else check.error
+        print(f"{status:<4}  {check.model_id:<46}  {check.endpoint:<14}  {detail}")
+    if not all(check.responded for check in checks):
+        sys.exit(1)
+
+
 def main() -> None:
     configure_logging()
     args = sys.argv[1:]
@@ -474,6 +502,9 @@ def main() -> None:
 
     elif args[0] == "labs":
         _cmd_labs(args[1:])
+
+    elif args[0] == "models":
+        _cmd_models(args[1:])
 
     else:
         _dispatch_spawn(args)

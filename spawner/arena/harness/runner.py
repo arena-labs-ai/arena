@@ -19,7 +19,7 @@ from pydantic_ai.messages import (
     ModelResponse,
 )
 from pydantic_ai.models import Model
-from pydantic_ai.usage import RunUsage
+from pydantic_ai.usage import RequestUsage, RunUsage
 
 from .tools import TOOLS, ToolContext, ToolName
 
@@ -39,6 +39,18 @@ class ModelPrice(BaseModel):
     input_per_million: float
     output_per_million: float
     cached_input_per_million: float | None = None
+
+    def cost_usd(self, usage: RunUsage | RequestUsage) -> float:
+        """Uncached input at the input price, cache reads at the cached price, output at the output price."""
+        cached_price = self.cached_input_per_million
+        if cached_price is None:
+            cached_price = self.input_per_million
+        uncached_input = usage.input_tokens - usage.cache_read_tokens
+        return (
+            uncached_input * self.input_per_million
+            + usage.cache_read_tokens * cached_price
+            + usage.output_tokens * self.output_per_million
+        ) / 1_000_000
 
 
 class SessionOutcome(StrEnum):
@@ -120,7 +132,7 @@ async def run_session(
         input_tokens=usage.input_tokens,
         output_tokens=usage.output_tokens,
         cached_tokens=usage.cache_read_tokens,
-        cost_usd=_cost_usd(price, usage),
+        cost_usd=price.cost_usd(usage),
         duration_seconds=time.monotonic() - started,
         messages=messages,
         error=error,
@@ -141,18 +153,6 @@ async def _drive(
                     if isinstance(event, FunctionToolCallEvent | FunctionToolResultEvent):
                         await on_event(event)
     return None
-
-
-def _cost_usd(price: ModelPrice, usage: RunUsage) -> float:
-    cached_price = price.cached_input_per_million
-    if cached_price is None:
-        cached_price = price.input_per_million
-    uncached_input = usage.input_tokens - usage.cache_read_tokens
-    return (
-        uncached_input * price.input_per_million
-        + usage.cache_read_tokens * cached_price
-        + usage.output_tokens * price.output_per_million
-    ) / 1_000_000
 
 
 def _last_response_text(messages: list[ModelMessage]) -> str:

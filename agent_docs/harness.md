@@ -7,6 +7,7 @@ A small agent loop on [pydantic-ai](https://ai.pydantic.dev/) that runs one sess
 | `runner.py` | `run_session(...)` → `SessionResult`, plus `ModelPrice`, `SessionOutcome`, `SessionEvent` |
 | `tools.py` | The four tools, `ToolName`, the `TOOLS` registry, path confinement and output truncation |
 | `history.py` | `save_history` / `load_history`: message history as JSON (`ModelMessagesTypeAdapter`) |
+| `models.py` | The model registry: `resolve_model(id)` → pinned pydantic-ai model + `ModelPrice`; `check_endpoints` for `arena models check` |
 
 ## Running a session
 
@@ -27,9 +28,24 @@ save_history(path, result.messages)
 
 - **Outcome**: `ok` (the model answered), `max_turns` (it made `max_turns` model calls and still wanted more), or `error` (a pydantic-ai `AgentRunError`, e.g. an HTTP failure or repeated invalid tool arguments; the text is in `result.error`). Every outcome returns the full message history. On `max_turns` the last message is the unsent tool results, so passing the history back resumes cleanly.
 - **Turns** are model calls (`RunUsage.requests`), counted per `run_session` call.
-- **Cost** is computed from the caller's `ModelPrice`: uncached input at the input price, cache reads at the cached price (the input price when unset), output at the output price. The model registry supplies prices; the harness has no price table.
+- **Cost** is `ModelPrice.cost_usd(usage)` with the caller's `ModelPrice`: uncached input at the input price, cache reads at the cached price (the input price when unset), output at the output price. The model registry supplies prices; the harness has no price table.
 - **Events**: `on_event` receives each `ModelResponse` and each `FunctionToolCallEvent` / `FunctionToolResultEvent` as they happen.
 - **Tracing**: `arena.observability.configure_observability()` calls `logfire.instrument_pydantic_ai()`, so sessions are traced when the process has configured Logfire, and sent only when `LOGFIRE_TOKEN` is set.
+
+## Model registry
+
+`spawner/config/models.yaml` lists every model the harness may run, keyed by a `provider:model` id (`openrouter:…`, `bedrock:…`, `anthropic:…`), with its price (input, output, cache read, USD per million tokens), context window, max output and settings (`temperature`, `thinking`).
+
+```python
+resolved = resolve_model("openrouter:z-ai/glm-5.3-flash")
+result = await run_session(model=resolved.model, price=resolved.price, ...)
+```
+
+- **Unknown id**: `ModelRegistryError` naming the registry file. Resolve every configured model at startup so this fails before any work starts; there is no zero-cost fallback.
+- **OpenRouter** entries name one endpoint tag from `https://openrouter.ai/api/v1/models/<slug>/endpoints` (e.g. `wafer/mxfp4`). Every request sends `provider: {order: [<tag>], allow_fallbacks: false}`, so it fails if that endpoint is down instead of moving to another provider or quantization. Prices are that endpoint's listing values; update them together. Needs `OPENROUTER_API_KEY`.
+- **Bedrock** entries are keyed by the system inference profile (`us.anthropic.…`). If `inference_profile_arn_env` names a variable holding an application inference-profile ARN (prod: `ARENA_MODEL` / `ARENA_IMPL_MODEL`), requests use that ARN; otherwise the system profile. Needs `AWS_DEFAULT_REGION` and AWS credentials.
+- **Anthropic** entries need the `anthropic` package (`pydantic-ai-slim[anthropic]`), which the spawner does not install yet; resolving one raises `ModelRegistryError` until it does.
+- `arena models check [--provider openrouter]` sends a one-token prompt to each entry and prints which respond, which provider served them and the cost (a fraction of a cent). It exits non-zero if any fail.
 
 ## Tools
 
