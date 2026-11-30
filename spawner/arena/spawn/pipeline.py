@@ -172,7 +172,8 @@ async def _author_and_validate_features(
     (rebuild → revalidate only the re-authored features) until each feature's retry
     budget is exhausted. If any fix happened, one final exploit-only pass re-checks
     every live vuln feature against the final code, since a fix to one feature can
-    break another; a regression it finds goes back through the fix rounds above.
+    break another; a regression it finds goes back through the fix rounds above (or,
+    once the global fix cap is spent, retires the feature).
 
     Parallelism is safe because the feature planner allocated every route prefix,
     table, nav slot, and fragment path up front and disjoint (each author writes
@@ -427,6 +428,32 @@ async def _author_and_validate_features(
             # Defensive net: a continuously-fixable feature retires via fix_counts
             # first, so this only bites if the last round's fixes went unvalidated.
             degraded_features.update(fixable)
+
+        live_vulns -= degraded_features.keys()
+        if live_vulns and any(fix_counts.values()) and not full_exploit_pass_done:
+            # The fix budget ran out before the final pass: run it anyway, but a
+            # regression can only retire the feature now.
+            with phase_span(
+                "arena.validator",
+                spec_id=spec.id,
+                **{
+                    "arena.validator.round": round_ + 1,
+                    "arena.validator.exploit_only": True,
+                },
+            ):
+                degraded_features.update(
+                    await _validate_round(
+                        spec,
+                        plan,
+                        workdir,
+                        sink,
+                        meta,
+                        image_tag=image_tag,
+                        dirty=set(live_vulns),
+                        skip=frozenset(degraded_features),
+                        exploit_only=True,
+                    )
+                )
 
         def _pass_ratio(group: list[PlanFeature]) -> float:
             if not group:

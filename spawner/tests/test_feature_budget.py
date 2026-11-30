@@ -125,7 +125,9 @@ def test_global_cap_bounds_total_fixups(fix_loop, monkeypatch):
 def test_unverified_final_round_fix_counts_as_failed(fix_loop, monkeypatch):
     """`regressor` passes until the final round then regresses, so its one fix there
     is never re-validated. An unverified fix can't count as passing — it fails
-    alongside `keeper` and `late`, which drove the loop to the last round."""
+    alongside `keeper` and `late`, which drove the loop to the last round. The fake
+    validate ignores `dirty`, so this reaches the defensive for-else net via a path
+    production can't produce."""
     monkeypatch.setattr(cfg, "FEATURE_MAX_RETRIES", 1)  # last round index == 3
     monkeypatch.setattr(cfg, "GLOBAL_RETRY_RATIO", 5.0)  # don't let the global cap bind
 
