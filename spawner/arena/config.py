@@ -90,11 +90,9 @@ RUN_ID: str | None = os.environ.get("ARENA_RUN_ID")
 VALIDATE_INPUT_KEY: str | None = os.environ.get("ARENA_VALIDATE_INPUT_KEY")
 SCORE_INPUT_KEY: str | None = os.environ.get("ARENA_SCORE_INPUT_KEY")
 
-# Single-shot caps consumed by runner.py / validator.py (legacy entrypoints).
-# ARENA_WALLCLOCK_SECONDS / ARENA_MAX_TURNS only apply here — the per-stage caps
-# below have their own ARENA_<STAGE>_* env vars.
-# The overall limit `spawn()` enforces around the whole pipeline. Real runs take
-# 90–114 min, so the default leaves headroom over that.
+# Overall limit `spawn()` enforces around the whole pipeline; real runs take
+# 90–114 min, so the default leaves headroom. Per-stage caps below have their own
+# ARENA_<STAGE>_* env vars.
 SPAWN_WALLCLOCK_SECONDS: int = int(os.environ.get("ARENA_WALLCLOCK_SECONDS", "10800"))
 VALIDATE_WALLCLOCK_SECONDS: int = int(os.environ.get("ARENA_WALLCLOCK_SECONDS", "1200"))
 # The scorer is a one-shot document comparison (no lab, no exploit replay), so
