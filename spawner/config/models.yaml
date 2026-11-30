@@ -23,7 +23,7 @@ models:
     context_window: 1048576
     max_output: 943718
 
-  openrouter:z-ai/glm-5.3:
+  openrouter:z-ai/glm-5.3:  # text-only input (no images); fine, no stage sends images
     endpoint: wafer/fp4
     price: {input_per_million: 0.179, output_per_million: 1.40, cached_input_per_million: 0.178}
     context_window: 1048576
